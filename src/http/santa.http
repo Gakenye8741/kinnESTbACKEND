@@ -1,0 +1,222 @@
+### santa.http  (VS Code "REST Client" extension; it keeps the login cookie for you)
+@auth = http://localhost:3000/api/auth
+@base = http://localhost:3000/api/santa
+
+# Type your passwords here. Do not commit or share this file with them in it.
+@adminEmail = brayogakenye04@gmail.com
+@adminPassword = TYPE_ADMIN_PASSWORD
+@cousin1Email = cousin1@example.com
+@cousin2Email = cousin2@example.com
+@cousin3Email = cousin3@example.com
+@cousinPassword = TYPE_SEED_PASSWORD
+
+@adminId = add58b50-78bd-46cb-b2dd-2ac68fb55eb1
+@cousin1Id = a452d661-d5f3-4f73-9d4a-0257b33da001
+@cousin2Id = 96dd6e68-6966-4568-bc03-f52ba7e9be59
+@cousin3Id = 915ff75e-0259-465c-8625-769da27a4f2f
+@wanjikuId = 15657a52-ba0a-41f5-9e7d-27770da35d4e
+
+# Filled from the responses of createSanta and addWish
+@activityId = {{createSanta.response.body.santa.id}}
+@wishId = {{addWish.response.body.wish.id}}
+@santaId = 4b30daca-f3e2-4f59-97d8-e14c64283358
+@wish1Id = a0d0d473-6c39-40be-9b79-79e4063f3961
+### =========================================================
+###   1. ORGANISER: SET UP
+### =========================================================
+
+### Log in as admin
+POST {{auth}}/login
+Content-Type: application/json
+
+{ "identifier": "{{adminEmail}}", "password": "{{adminPassword}}" }
+
+### createSanta
+# @name createSanta
+POST {{base}}
+Content-Type: application/json
+
+{ "title": "TEST Santa 2026", "exchangeDate": "2026-12-31", "budget": 1000 }
+
+### listSantas
+GET {{base}}
+
+### getSanta
+GET {{base}}/{{activityId}}
+
+### updateSanta
+PATCH {{base}}/{{activityId}}
+Content-Type: application/json
+
+{ "budget": 1500 }
+
+### addParticipants (the three test cousins)
+POST {{base}}/{{activityId}}/participants
+Content-Type: application/json
+
+{ "memberIds": ["{{cousin1Id}}", "{{cousin2Id}}", "{{cousin3Id}}"] }
+
+### listParticipants
+GET {{base}}/{{activityId}}/participants
+
+### =========================================================
+###   2. COUSINS: WISHES
+### =========================================================
+@cousin1Password  = YourTestPass123
+### Log in as cousin one
+POST {{auth}}/login
+Content-Type: application/json
+
+{ "identifier": "{{cousin1Email}}", "password": "{{cousin1Password}}" }
+
+### addWish
+# @name addWish
+POST {{base}}/{{activityId}}/wishes
+Content-Type: application/json
+
+{ "item": "Water bottle", "price": 600, "note": "Blue" }
+
+### listMyWishes
+GET {{base}}/{{activityId}}/wishes
+
+### updateWish
+PATCH {{base}}/{{activityId}}/wishes/{{wishId}}
+Content-Type: application/json
+
+{ "price": 700 }
+
+### deleteWish (optional)
+DELETE {{base}}/{{activityId}}/wishes/{{wishId}}
+
+### add a wish to keep
+POST {{base}}/{{activityId}}/wishes
+Content-Type: application/json
+
+{ "item": "Notebook", "price": 300 }
+
+
+###
+@cousin2Password = YourTestPass123
+### Log in as cousin two
+POST {{auth}}/login
+Content-Type: application/json
+
+{ "identifier": "{{cousin2Email}}", "password": "{{cousin2Password}}" }
+
+
+
+### Cousin two wish
+POST {{base}}/{{activityId}}/wishes
+Content-Type: application/json
+
+{ "item": "Socks", "price": 400 }
+###
+@cousin3Password = YourTestPass123
+### Log in as cousin three
+POST {{auth}}/login
+Content-Type: application/json
+
+{ "identifier": "{{cousin3Email}}", "password": "{{cousin3Password}}" }
+
+### Cousin three wish
+POST {{base}}/{{activityId}}/wishes
+Content-Type: application/json
+
+{ "item": "Novel", "price": 800 }
+
+### =========================================================
+###   3. ORGANISER: DRAW
+### =========================================================
+
+### Log in as admin
+POST {{auth}}/login
+Content-Type: application/json
+
+{ "identifier": "{{adminEmail}}", "password": "{{adminPassword}}" }
+
+### drawSanta
+POST {{base}}/{{activityId}}/draw
+
+### =========================================================
+###   4. MATCHES (each cousin sees only their own)
+### =========================================================
+
+### Log in as cousin one
+POST {{auth}}/login
+Content-Type: application/json
+
+{ "identifier": "{{cousin1Email}}", "password": "{{cousin1Password}}" }
+
+### Cousin one: my match
+GET {{base}}/{{activityId}}/my-match
+
+### Log in as cousin two
+POST {{auth}}/login
+Content-Type: application/json
+
+{ "identifier": "{{cousin2Email}}", "password": "{{cousin2Password}}" }
+
+### Cousin two: my match
+GET {{base}}/{{activityId}}/my-match
+
+### Log in as cousin three
+POST {{auth}}/login
+Content-Type: application/json
+
+{ "identifier": "{{cousin3Email}}", "password": "{{cousin3Password}}" }
+
+### Cousin three: my match
+GET {{base}}/{{activityId}}/my-match
+
+### =========================================================
+###   5. ANONYMOUS HINTS
+### =========================================================
+
+### Log in as cousin one
+POST {{auth}}/login
+Content-Type: application/json
+
+{ "identifier": "{{cousin1Email}}", "password": "{{cousin1Password}}" }
+
+### sendHintToMyPerson
+POST {{base}}/{{activityId}}/hints/my-person
+Content-Type: application/json
+
+{ "body": "What is your favourite colour?" }
+
+### listHintsToMyPerson
+GET {{base}}/{{activityId}}/hints/my-person
+
+# Now log in as the cousin that cousin one is gifting (see 'my match'), then run these two.
+
+### Log in as cousin two (change if needed)
+POST {{auth}}/login
+Content-Type: application/json
+
+{ "identifier": "{{cousin2Email}}", "password": "{{cousin2Password}}" }
+
+### listHintsFromMySanta
+GET {{base}}/{{activityId}}/hints/my-santa
+
+### replyToMySanta
+POST {{base}}/{{activityId}}/hints/my-santa
+Content-Type: application/json
+
+{ "body": "Green!" }
+
+### =========================================================
+###   6. ORGANISER: CLEAN UP
+### =========================================================
+
+### Log in as admin
+POST {{auth}}/login
+Content-Type: application/json
+
+{ "identifier": "{{adminEmail}}", "password": "{{adminPassword}}" }
+
+### cancelSanta (so this test does not count as history)
+PATCH {{base}}/{{activityId}}/cancel
+
+# Other requests, only when needed:
+# PATCH {{base}}/{{activityId}}/close                        (finish a REAL Santa)
+# DELETE {{base}}/{{activityId}}/participants/{{wanjikuId}}  (remove someone before the draw)

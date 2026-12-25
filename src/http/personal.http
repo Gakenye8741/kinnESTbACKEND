@@ -1,0 +1,264 @@
+### personal.http  (VS Code REST Client extension)
+@auth = http://localhost:3000/api/auth
+@base = http://localhost:3000/api/personal
+@email = cousin1@example.com
+@password = TYPE_SEED_PASSWORD
+
+@skillId = {{createSkill.response.body.data.id}}
+@goalId = {{createGoal.response.body.data.id}}
+@capsuleId = {{createCapsule.response.body.data.id}}
+@songId = {{createSong.response.body.data.id}}
+@suggestionId = {{createSuggestion.response.body.data.id}}
+@requestId = {{createSupportRequest.response.body.data.id}}
+@notificationId = {{createNotification.response.body.data.id}}
+@sessionCookie = c33284c572dedd0bcc6e8f22736ca6716d585c471598c028645ae1162e6b85f7
+
+### Log in
+# @name login
+POST {{auth}}/login
+Content-Type: application/json
+
+{ "identifier": "{{email}}", "password": "{{password}}" }
+
+# =========================================================
+#  SKILLS
+# =========================================================
+### listSkills
+GET {{base}}/skills
+Cookie: {{sessionCookie}}
+
+### createSkill
+# @name createSkill
+POST {{base}}/skills
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "name": "Guitar", "canTeach": true, "description": "Acoustic, can teach beginners" }
+
+### getSkill
+GET {{base}}/skills/{{skillId}}
+Cookie: {{sessionCookie}}
+
+### updateSkill
+PATCH {{base}}/skills/{{skillId}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "canTeach": false }
+
+### deleteSkill
+DELETE {{base}}/skills/{{skillId}}
+Cookie: {{sessionCookie}}
+
+# =========================================================
+#  GOALS
+# =========================================================
+### listGoals — mine
+GET {{base}}/goals
+Cookie: {{sessionCookie}}
+
+### createGoal
+# @name createGoal
+POST {{base}}/goals
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "title": "Save 20,000 KES by March",
+  "description": "For the next trip",
+  "buddyId": "96dd6e68-6966-4568-bc03-f52ba7e9be59",
+  "targetAt": "2027-03-01T00:00:00.000Z"
+}
+
+### getGoal
+GET {{base}}/goals/{{goalId}}
+Cookie: {{sessionCookie}}
+
+### updateGoal — mark done
+PATCH {{base}}/goals/{{goalId}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "isDone": true }
+
+### deleteGoal
+DELETE {{base}}/goals/{{goalId}}
+Cookie: {{sessionCookie}}
+
+# =========================================================
+#  TIME CAPSULES
+# =========================================================
+### listMyCapsules
+GET {{base}}/capsules
+Cookie: {{sessionCookie}}
+
+### listOpenedCapsules
+GET {{base}}/capsules/opened
+Cookie: {{sessionCookie}}
+
+### createCapsule
+# @name createCapsule
+POST {{base}}/capsules
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "message": "Remember when we drove to Nakuru in the rain?",
+  "opensAt": "2027-12-25T00:00:00.000Z"
+}
+
+### getCapsule
+GET {{base}}/capsules/{{capsuleId}}
+Cookie: {{sessionCookie}}
+
+### deleteCapsule
+DELETE {{base}}/capsules/{{capsuleId}}
+Cookie: {{sessionCookie}}
+
+# =========================================================
+#  PLAYLIST
+# =========================================================
+### listSongs
+GET {{base}}/songs
+Cookie: {{sessionCookie}}
+
+### createSong
+# @name createSong
+POST {{base}}/songs
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "title": "Malaika",
+  "artist": "Fadhili William",
+  "link": "https://youtube.com/watch?v=example"
+}
+
+### getSong
+GET {{base}}/songs/{{songId}}
+Cookie: {{sessionCookie}}
+
+### updateSong
+PATCH {{base}}/songs/{{songId}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "artist": "Fadhili William (remastered)" }
+
+### deleteSong
+DELETE {{base}}/songs/{{songId}}
+Cookie: {{sessionCookie}}
+
+# =========================================================
+#  SUGGESTIONS  (anonymous supported)
+# =========================================================
+### listSuggestions
+GET {{base}}/suggestions
+Cookie: {{sessionCookie}}
+
+### createSuggestion — anonymous
+# @name createSuggestion
+POST {{base}}/suggestions
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "body": "We should have a monthly cousins' call.", "anonymous": true }
+
+### getSuggestion
+GET {{base}}/suggestions/{{suggestionId}}
+Cookie: {{sessionCookie}}
+
+### updateSuggestionStatus — leader only
+PATCH {{base}}/suggestions/{{suggestionId}}/status
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "status": "in_progress" }
+
+### deleteSuggestion
+DELETE {{base}}/suggestions/{{suggestionId}}
+Cookie: {{sessionCookie}}
+
+# =========================================================
+#  SUPPORT REQUESTS  (private between two people)
+# =========================================================
+### listSupportRequests
+GET {{base}}/support-requests
+Cookie: {{sessionCookie}}
+
+### listSupportRequests — as handler
+GET {{base}}/support-requests?role=handler
+Cookie: {{sessionCookie}}
+
+### createSupportRequest
+# @name createSupportRequest
+POST {{base}}/support-requests
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "handlerId": "96dd6e68-6966-4568-bc03-f52ba7e9be59",
+  "details": "Can you help me move house on Saturday?"
+}
+
+### getSupportRequest
+GET {{base}}/support-requests/{{requestId}}
+Cookie: {{sessionCookie}}
+
+### updateSupportStatus
+PATCH {{base}}/support-requests/{{requestId}}/status
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "status": "in_progress" }
+
+### deleteSupportRequest
+DELETE {{base}}/support-requests/{{requestId}}
+Cookie: {{sessionCookie}}
+
+# =========================================================
+#  NOTIFICATIONS / REMINDERS
+# =========================================================
+### listNotifications
+GET {{base}}/notifications
+Cookie: {{sessionCookie}}
+
+### listNotifications — unread only
+GET {{base}}/notifications?unreadOnly=true
+Cookie: {{sessionCookie}}
+
+### countUnreadNotifications
+GET {{base}}/notifications/count
+Cookie: {{sessionCookie}}
+
+### createNotification — leader sends a reminder
+# @name createNotification
+POST {{base}}/notifications
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "memberId": "96dd6e68-6966-4568-bc03-f52ba7e9be59",
+  "title": "Trip reminder",
+  "message": "Don't forget to pay your December contribution by the 5th.",
+  "sendAt": "2026-12-30T09:00:00.000Z"
+}
+
+### getNotification
+GET {{base}}/notifications/{{notificationId}}
+Cookie: {{sessionCookie}}
+
+### markNotificationRead
+PATCH {{base}}/notifications/{{notificationId}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "read": true }
+
+### markAllNotificationsRead
+POST {{base}}/notifications/read-all
+Cookie: {{sessionCookie}}
+
+### deleteNotification
+DELETE {{base}}/notifications/{{notificationId}}
+Cookie: {{sessionCookie}}

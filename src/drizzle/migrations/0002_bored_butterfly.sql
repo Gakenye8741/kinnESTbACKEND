@@ -1,0 +1,1 @@
+ALTER TABLE "posts" ADD COLUMN "color" varchar(20);

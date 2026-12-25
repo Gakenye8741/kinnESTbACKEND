@@ -1,0 +1,184 @@
+### src/routes/auth.http
+@baseUrl = http://localhost:3000/api/auth
+@contentType = application/json
+
+# =========================================================
+#  ▶ START HERE
+#  1. Run `pnpm seed` to create the admin (Gakenye Ndiritu)
+#  2. Send "Login — Admin (Gakenye)" below
+#  3. Copy the session cookie from Set-Cookie into @adminSessionCookie
+#  4. Now the ADMIN section works (invites, reset codes, roles)
+#  5. Create an invite, copy the code from the invitee's email, then do PUBLIC signup
+# =========================================================
+
+@adminPhone = +254712345678
+@adminPassword = Admin@2024!
+@adminName = Gakenye Ndiritu
+@adminEmail = brayogakenye04@gmail.com
+
+@cousinPhone = +254723456789
+@cousinPassword = Cousin@2024!
+@cousinName = Wanjiku Kamau
+@cousinEmail = gakenyedesigns@gmail.com
+
+@cousin2Phone = +254734567890
+@cousin2Email = codewithgakenye@gmail.com
+
+@sessionCookie = SESSION_COOKIE_NAME=REPLACE_WITH_COUSIN_TOKEN
+@adminSessionCookie = SESSION_COOKIE_NAME=REPLACE_WITH_ADMIN_TOKEN
+
+# =========================================================
+# AUTHENTICATED — LOGIN FIRST (do this before anything else)
+# =========================================================
+
+### Login — Admin (Gakenye Ndiritu)   ★ START HERE ★
+POST {{baseUrl}}/login
+Content-Type: {{contentType}}
+
+{
+  "identifier": "+254712345678",
+  "password": "Admin@2024!",
+  "deviceName": "iPhone 13"
+}
+
+### Login — Wanjiku signs in by EMAIL (only works after she signs up)
+POST {{baseUrl}}/login
+Content-Type: {{contentType}}
+
+{
+  "identifier": "codewithgakenye@gmail.com",
+  "password": "Cousin@2026!",
+  "deviceName": "postman"
+}
+
+### Login — Wanjiku signs in by PHONE (alternative)
+POST {{baseUrl}}/login
+Content-Type: {{contentType}}
+
+{
+  "identifier": "+254734567890",
+  "password": "Cousin@2025!",
+  "deviceName": "postman"
+}
+
+# =========================================================
+# PUBLIC
+# =========================================================
+
+### Signup — Wanjiku registers with an invite code from admin
+POST {{baseUrl}}/signup
+Content-Type: {{contentType}}
+
+{
+  "fullName": "Alex Ndungu",
+  "nickname": "Alekii",
+  "phone": "+254734567890",
+  "email": "gakenyedesigns@gmail.com",
+  "password": "Cousin@2024!",
+  "inviteCode": "hYc4MebRhsNT"
+}
+
+# =========================================================
+# AUTHENTICATED  (send session cookie)
+# =========================================================
+
+### Get me — Wanjiku
+GET {{baseUrl}}/me
+Cookie: {{sessionCookie}}
+
+### Update profile — Wanjiku edits her bio
+PATCH {{baseUrl}}/me
+Content-Type: {{contentType}}
+Cookie: {{sessionCookie}}
+
+{
+  "fullName": "Wanjiku Kamau-Njoroge",
+  "nickname": "Wanji",
+  "email": "gakenyedesigns@gmail.com",
+  "bio": "Cousin from Nakuru. Loves chapati and long WhatsApp voice notes.",
+  "town": "Nakuru",
+  "lowDataMode": true,
+  "birthDate": "2004-02-13"
+}
+
+### Logout — Wanjiku on this device
+POST {{baseUrl}}/logout
+Cookie: {{sessionCookie}}
+
+### Logout all — Wanjiku on every device
+POST {{baseUrl}}/logout/all
+Cookie: {{sessionCookie}}
+
+### List my sessions — Wanjiku
+GET {{baseUrl}}/sessions
+Cookie: {{sessionCookie}}
+
+### Revoke a session — Wanjiku kicks out an old phone
+POST {{baseUrl}}/sessions/4a80efe9-9c21-41e0-9860-c003a03fecc3/revoke
+Cookie: {{sessionCookie}}
+
+### Change password — Wanjiku changes her password
+POST {{baseUrl}}/password/change
+Content-Type: {{contentType}}
+Cookie: {{sessionCookie}}
+
+{
+  "currentPassword": "Cousin@2024!",
+  "newPassword": "Cousin@2025!"
+}
+
+# =========================================================
+# ADMIN  (session + role = admin)
+# =========================================================
+
+### Create password reset code — Admin (Gakenye) generates a code for Wanjiku
+### The code is ALWAYS emailed to the member's email — never returned in JSON.
+POST {{baseUrl}}/password/reset
+Content-Type: {{contentType}}
+Cookie: {{adminSessionCookie}}
+
+{
+  "email": "codewithgakenye@gmail.com"
+}
+
+### Confirm password reset — Wanjiku uses the code from her email
+POST {{baseUrl}}/password/reset/confirm
+Content-Type: {{contentType}}
+
+{
+  "email": "codewithgakenye@gmail.com",
+  "code": "260660",
+  "newPassword": "Cousin@2026!"
+}
+
+### Create invite — Admin (Gakenye) invites Kamau (code is emailed to him)
+### Email is REQUIRED — the code is never returned in JSON.
+POST {{baseUrl}}/admin/invites
+Content-Type: {{contentType}}
+Cookie: {{adminSessionCookie}}
+
+{
+  "phone": "+254734567890",
+  "email": "gakenyedesigns@gmail.com",
+  "memberType": "cousin"
+}
+
+### Change member role — Admin promotes Wanjiku to admin
+PATCH {{baseUrl}}/admin/members/role
+Content-Type: {{contentType}}
+Cookie: {{adminSessionCookie}}
+
+{
+  "memberId": "REPLACE_WITH_WANJIKU_MEMBER_ID",
+  "role": "admin"
+}
+
+### Change member status — Admin deactivates Kamau
+PATCH {{baseUrl}}/admin/members/status
+Content-Type: {{contentType}}
+Cookie: {{adminSessionCookie}}
+
+{
+  "memberId": "REPLACE_WITH_KAMAU_MEMBER_ID",
+  "isActive": false
+}

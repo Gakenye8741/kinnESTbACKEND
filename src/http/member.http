@@ -1,0 +1,248 @@
+### members.http  (VS Code "REST Client" extension; it keeps the login cookie for you)
+@auth = http://localhost:3000/api/auth
+@base = http://localhost:3000/api/members
+@adminEmail = admin@example.com
+@adminPassword = AdminPass123
+@memberId = 15657a52-ba0a-41f5-9e7d-27770da35d4e
+@relatedId = add58b50-78bd-46cb-b2dd-2ac68fb55eb1
+@contactId = 1ba4c755-bead-4611-a2e7-e60a36af9b6d
+@skillId = PASTE_SKILL_ID
+@goalId = PASTE_GOAL_ID
+@inviteId = PASTE_INVITE_ID
+
+### Login first (admin, so every route works)
+POST {{auth}}/login
+Content-Type: application/json
+
+{ "identifier": "{{adminEmail}}", "password": "{{adminPassword}}" }
+
+### =========================================================
+###   DIRECTORY
+### =========================================================
+
+### All members
+GET {{base}}?limit=30&offset=0
+
+### Cousins
+GET {{base}}/cousins
+
+### Parents
+GET {{base}}/parents
+
+### Leaders
+GET {{base}}/leaders
+
+### Search
+GET {{base}}/search?term=gak
+
+### Newest
+GET {{base}}/newest?limit=5
+
+### Count cousins
+GET {{base}}/count?memberType=cousin
+
+### By role
+GET {{base}}/role/treasurer
+
+### By town
+GET {{base}}/town/Nyeri
+
+### =========================================================
+###   MY PROFILE
+### =========================================================
+
+### My profile
+GET {{base}}/me
+
+### Update profile
+PATCH {{base}}/me
+Content-Type: application/json
+
+{ "nickname": "Testy", "town": "Nyeri", "birthDate": "2000-12-30" }
+
+### Update avatar
+PATCH {{base}}/me/avatar
+Content-Type: application/json
+
+{ "avatarUrl": "https://example.com/me.jpg" }
+
+### Low-data mode
+PATCH {{base}}/me/low-data
+Content-Type: application/json
+
+{ "lowDataMode": true }
+
+### =========================================================
+###   BIRTHDAYS
+### =========================================================
+
+### Upcoming
+GET {{base}}/birthdays?days=30
+
+### Today
+GET {{base}}/birthdays/today
+
+### This week
+GET {{base}}/birthdays/week
+
+### =========================================================
+###   FAMILY LINKS
+### =========================================================
+
+### Add link (put your own or any id as memberId)
+POST {{base}}/family/links
+Content-Type: application/json
+
+{ "memberId": "{{memberId}}", "relatedId": "{{relatedId}}", "relation": "brother" }
+
+### Family tree
+GET {{base}}/family/tree
+
+### A member's family
+GET {{base}}/{{memberId}}/family
+
+### Who links to this member
+GET {{base}}/{{memberId}}/family/linked-from
+
+### Update link
+PATCH {{base}}/family/links/{{memberId}}/{{relatedId}}
+Content-Type: application/json
+
+{ "note": "Lives in Nairobi" }
+
+### Remove link
+DELETE {{base}}/family/links/{{memberId}}/{{relatedId}}
+
+### =========================================================
+###   EMERGENCY CONTACTS
+### =========================================================
+
+### Add contact (copy its id)
+POST {{base}}/emergency-contacts
+Content-Type: application/json
+
+{ "name": "Test Contact", "phone": "0700000000", "relation": "aunt" }
+
+### My contacts
+GET {{base}}/emergency-contacts
+
+### A member's contacts
+GET {{base}}/{{memberId}}/emergency-contacts
+
+### Update contact
+PATCH {{base}}/emergency-contacts/{{contactId}}
+Content-Type: application/json
+
+{ "relation": "uncle" }
+
+### Remove contact
+DELETE {{base}}/emergency-contacts/{{contactId}}
+
+### =========================================================
+###   SKILLS
+### =========================================================
+
+### Add skill (copy its id)
+POST {{base}}/skills
+Content-Type: application/json
+
+{ "name": "Cooking", "canTeach": true }
+
+### Teachable skills
+GET {{base}}/skills/teachable
+
+### A member's skills
+GET {{base}}/{{memberId}}/skills
+
+### Update skill
+PATCH {{base}}/skills/{{skillId}}
+Content-Type: application/json
+
+{ "description": "Weekend lessons" }
+
+### Remove skill
+DELETE {{base}}/skills/{{skillId}}
+
+### =========================================================
+###   GOALS
+### =========================================================
+
+### Add goal (copy its id)
+POST {{base}}/goals
+Content-Type: application/json
+
+{ "title": "Save for December", "targetAt": "2027-12-01" }
+
+### My goals
+GET {{base}}/goals
+
+### Goals I am a buddy for
+GET {{base}}/goals/buddying
+
+### Update goal
+PATCH {{base}}/goals/{{goalId}}
+Content-Type: application/json
+
+{ "description": "KSh 500 monthly" }
+
+### Set buddy (another cousin)
+PATCH {{base}}/goals/{{goalId}}/buddy
+Content-Type: application/json
+
+{ "buddyId": "{{relatedId}}" }
+
+### Complete goal
+PATCH {{base}}/goals/{{goalId}}/complete
+
+### Remove goal
+DELETE {{base}}/goals/{{goalId}}
+
+### =========================================================
+###   ADMIN
+### =========================================================
+
+### Inactive members
+GET {{base}}/admin/inactive
+
+### Pending invites
+GET {{base}}/admin/invites
+
+### Cancel invite
+DELETE {{base}}/admin/invites/{{inviteId}}
+
+### Change role
+PATCH {{base}}/{{memberId}}/role
+Content-Type: application/json
+
+{ "role": "secretary" }
+
+### Transfer a leader role
+POST {{base}}/admin/transfer-role
+Content-Type: application/json
+
+{ "role": "treasurer", "toMemberId": "{{relatedId}}" }
+
+### Change member type
+PATCH {{base}}/{{memberId}}/type
+Content-Type: application/json
+
+{ "memberType": "parent" }
+
+### Deactivate
+PATCH {{base}}/{{memberId}}/deactivate
+
+### Reactivate
+PATCH {{base}}/{{memberId}}/reactivate
+
+### Soft delete (test account only)
+DELETE {{base}}/{{memberId}}
+
+### =========================================================
+###   ONE MEMBER
+### =========================================================
+
+### Profile
+GET {{base}}/{{memberId}}
+
+### Overview
+GET {{base}}/{{memberId}}/overview

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cousins Corner Checklist</title>
+<style>
+:root{color-scheme:light dark}
+body{font:16px/1.5 system-ui,sans-serif;max-width:40rem;margin:auto;padding:1rem}
+h1{color:#0f8a5f}progress{width:100%;height:1rem;accent-color:#0f8a5f}
+details{border:1px solid #8886;border-radius:.6rem;padding:.6rem;margin:.5rem 0}
+summary{font-weight:600;cursor:pointer}
+label{display:flex;gap:.6rem;padding:.35rem 0}input:checked+span{text-decoration:line-through;opacity:.6}
+button{font:inherit;padding:.4rem .8rem}
+</style></head><body>
+<h1>Cousins Corner: Build Checklist</h1>
+<p>For each feature: validator, service, controller, routes, then test.</p>
+<p id="status"></p><progress id="bar" value="0"></progress><div id="list"></div>
+<button id="reset">Reset ticks</button>
+<script>
+const DATA=[["0. Auth (written, now confirm it works)", [["Schema, service, validator, controller, middleware and routes", true], ["Set DATABASE_URL, OTP_SECRET and NODE_ENV in .env, and add .env to .gitignore", false], ["Run npx drizzle-kit generate, review the SQL, then npx drizzle-kit migrate", false], ["Create the first admin with a one-time script", false], ["Test invite, signup, login, /me, logout and password reset", false], ["Test that wrong codes lock after 5 tries and members cannot use admin routes", false]]], ["1. App foundation", [["Set up express.json(), cookieParser() and the auth routes", false], ["Add one error handler and a 404 response", false], ["Add helmet, and CORS limited to your frontend's address", false], ["Commit to a private GitHub repository", false]]], ["2. Members", [["List cousins, view a profile, show upcoming birthdays", false], ["Family links and emergency contacts", false], ["Limit what parents can see", false]]], ["3. Secret Santa and wishlists", [["Create a Santa activity and choose who takes part (cousins only)", false], ["Add, edit and delete wishes", false], ["Draw once using santa.ts and save inside a transaction", false], ["Each cousin sees only their own match", false], ["Anonymous hints that never reveal the Santa", false]]], ["4. Feed", [["Posts, comments and likes", false], ["Choose photo storage and set file size and type limits", false], ["Albums, stories that expire, and the parents' visibility switch", false]]], ["5. Chat", [["Group and direct conversations", false], ["Only people in a chat can read or send", false], ["Add live messaging (for example Socket.IO) after basic messaging works", false]]], ["6. Money", [["Funds and contributions with M-Pesa codes", false], ["Only the treasurer confirms payments, and not their own without a second person", false], ["Expenses, receipts and two different approvers", false], ["Add an audit log table for every money change", false], ["Parents see totals and their own payments only", false]]], ["7. Events and leadership", [["Activities, RSVPs, transport and who brings what", false], ["Polls, meetings, minutes, attendance and action items", false]]], ["8. Extras", [["Skills, goals, time capsule, playlist, suggestions, support requests and reminders", false]]], ["9. Frontend", [["Login and signup, then Home, Santa, Chat, Money and Events", false], ["Check it on a small phone and on slow data", false]]], ["10. Launch", [["Deploy the database and backend with HTTPS", false], ["Turn on backups and test restoring one", false], ["Test with 2 or 3 cousins, fix problems, then invite everyone", false]]]], KEY="cousins-checklist";
+let saved={};
+try{saved=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+function progress(){
+  const all=[...document.querySelectorAll("input")], done=all.filter(i=>i.checked).length;
+  bar.max=all.length; bar.value=done;
+  document.getElementById("status").textContent=done+" of "+all.length+" done";
+}
+DATA.forEach(([title,items],s)=>{
+  const d=document.createElement("details"), h=document.createElement("summary");
+  d.open=s<2; h.textContent=title; d.append(h);
+  items.forEach(([text,initial])=>{
+    const l=document.createElement("label"), c=document.createElement("input"), t=document.createElement("span");
+    c.type="checkbox"; c.checked=saved[text]??initial; t.textContent=text;
+    c.onchange=()=>{saved[text]=c.checked;try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){alert("Could not save")}progress()};
+    l.append(c,t); d.append(l);
+  });
+  list.append(d);
+});
+let armed=false;
+reset.onclick=()=>{
+  if(!armed){armed=true;reset.textContent="Tap again to reset";return}
+  try{localStorage.removeItem(KEY)}catch(e){} location.reload();
+};
+progress();
+</script></body></html>

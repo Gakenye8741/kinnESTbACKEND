@@ -1,0 +1,154 @@
+### money.http  (VS Code REST Client extension)
+@auth = http://localhost:3000/api/auth
+@base = http://localhost:3000/api/money
+@email = cousin1@example.com
+@password = TYPE_SEED_PASSWORD
+
+@fundId = {{createFund.response.body.data.id}}
+@contributionId = {{createContribution.response.body.data.id}}
+@expenseId = {{createExpense.response.body.data.id}}
+@sessionCookie = c33284c572dedd0bcc6e8f22736ca6716d585c471598c028645ae1162e6b85f7
+
+### Log in
+# @name login
+POST {{auth}}/login
+Content-Type: application/json
+
+{ "identifier": "{{email}}", "password": "{{password}}" }
+
+# =========================================================
+#  FUNDS
+# =========================================================
+### listFunds
+GET {{base}}/funds
+Cookie: {{sessionCookie}}
+
+### createFund
+# @name createFund
+POST {{base}}/funds
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "title": "December Trip Fund",
+  "target": 100000,
+  "monthlyAmount": 5000,
+  "dueDay": 5,
+  "description": "Transport and lodging for the Nakuru trip"
+}
+
+### getFund
+GET {{base}}/funds/{{fundId}}
+Cookie: {{sessionCookie}}
+
+### updateFund
+PATCH {{base}}/funds/{{fundId}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "target": 120000, "description": "Transport and lodging for the Nakuru trip" }
+
+### fundLedger — contributions + expenses
+GET {{base}}/funds/{{fundId}}/ledger
+Cookie: {{sessionCookie}}
+
+### deleteFund (admin)
+DELETE {{base}}/funds/{{fundId}}
+Cookie: {{sessionCookie}}
+
+# =========================================================
+#  CONTRIBUTIONS
+# =========================================================
+### listContributions (parents see only their own)
+GET {{base}}/contributions
+Cookie: {{sessionCookie}}
+
+### createContribution — record an M-Pesa payment
+# @name createContribution
+POST {{base}}/contributions
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "fundId": "{{fundId}}",
+  "amount": 5000,
+  "mpesaCode": "SJX7K2M9QP",
+  "forMonth": "2026-12-01",
+  "note": "December contribution"
+}
+
+### getContribution
+GET {{base}}/contributions/{{contributionId}}
+Cookie: {{sessionCookie}}
+
+### confirmContribution — treasurer confirms someone else's payment
+PATCH {{base}}/contributions/{{contributionId}}/confirm
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "status": "confirmed", "note": "Verified on M-Pesa" }
+
+### deleteContribution
+DELETE {{base}}/contributions/{{contributionId}}
+Cookie: {{sessionCookie}}
+
+# =========================================================
+#  EXPENSES (need two approvals)
+# =========================================================
+### listExpenses
+GET {{base}}/expenses
+Cookie: {{sessionCookie}}
+
+### createExpense — treasurer records an expense
+# @name createExpense
+POST {{base}}/expenses
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "fundId": "{{fundId}}",
+  "purpose": "Matatu deposit",
+  "amount": 18000,
+  "receiptUrl": "https://res.cloudinary.com/demo/image/upload/receipt.jpg",
+  "spentAt": "2026-12-20T10:00:00.000Z"
+}
+
+### getExpense
+GET {{base}}/expenses/{{expenseId}}
+Cookie: {{sessionCookie}}
+
+### updateExpense
+PATCH {{base}}/expenses/{{expenseId}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "purpose": "Matatu deposit (updated)", "amount": 18500 }
+
+### approveExpense — first approver
+PATCH {{base}}/expenses/{{expenseId}}/approve
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "note": "Receipt looks fine" }
+
+### approveExpense — second approver (log in as a different user first)
+PATCH {{base}}/expenses/{{expenseId}}/approve
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "note": "Confirmed" }
+
+### deleteExpense (admin)
+DELETE {{base}}/expenses/{{expenseId}}
+Cookie: {{sessionCookie}}
+
+# =========================================================
+#  AUDIT LOG (admin only)
+# =========================================================
+### listAuditLog
+GET {{base}}/audit?limit=50
+Cookie: {{sessionCookie}}
+
+### listAuditLog for one entity
+GET {{base}}/audit?entity=fund&entityId={{fundId}}
+Cookie: {{sessionCookie}}

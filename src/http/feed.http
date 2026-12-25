@@ -1,0 +1,345 @@
+### feed.http  (VS Code REST Client extension)
+@auth = http://localhost:3000/api/auth
+@base = http://localhost:3000/api/feed
+@email = cousin1@example.com
+@password = TYPE_SEED_PASSWORD
+@memberId = a452d661-d5f3-4f73-9d4a-0257b33da001
+@postId = {{createPost.response.body.data.id}}
+@albumId = {{createAlbum.response.body.data.id}}
+@commentId = {{addComment.response.body.data.id}}
+@photoUrl = {{uploadPhoto.response.body.url}}
+@storyId = {{createStory.response.body.data.id}}
+
+### Log in first (use the admin account for admin routes)
+# @name login
+POST {{auth}}/login
+Content-Type: application/json
+
+{ "identifier": "{{email}}", "password": "{{password}}" }
+
+### uploadPhoto (put a small test.jpg beside this file)
+# @name uploadPhoto
+POST {{base}}/photos
+Content-Type: multipart/form-data; boundary=----FeedBoundary
+Cookie: {{sessionCookie}}
+
+------FeedBoundary
+Content-Disposition: form-data; name="photo"; filename="test.jpg"
+Content-Type: image/jpeg
+
+< ./test.jpg
+------FeedBoundary--
+
+### createAlbum
+# @name createAlbum
+POST {{base}}/albums
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "title": "Christmas 2026" }
+
+### createPost
+# @name createPost
+POST {{base}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "type": "photo", "body": "Merry Christmas!", "mediaUrl": "{{photoUrl}}", "albumId": "{{albumId}}" }
+
+### createPost — colored status
+# @name createStatus
+POST {{base}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "type": "status", "body": "Feeling blessed today", "color": "mint" }
+
+### addComment
+# @name addComment
+POST {{base}}/{{postId}}/comments
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "body": "Love this" }
+
+### listFeed
+GET {{base}}
+Cookie: {{sessionCookie}}
+
+### listByType
+GET {{base}}/type/recipe
+Cookie: {{sessionCookie}}
+
+### listPhotos
+GET {{base}}/photos
+Cookie: {{sessionCookie}}
+
+### listStatuses
+GET {{base}}/statuses
+Cookie: {{sessionCookie}}
+
+### listAnnouncements
+GET {{base}}/announcements
+Cookie: {{sessionCookie}}
+
+### listShoutouts
+GET {{base}}/shoutouts
+Cookie: {{sessionCookie}}
+
+### listEncouragements
+GET {{base}}/encouragements
+Cookie: {{sessionCookie}}
+
+### listMemories
+GET {{base}}/memories
+Cookie: {{sessionCookie}}
+
+### listRecipes
+GET {{base}}/recipes
+Cookie: {{sessionCookie}}
+
+### listProverbs
+GET {{base}}/proverbs
+Cookie: {{sessionCookie}}
+
+### listOpportunities
+GET {{base}}/opportunities
+Cookie: {{sessionCookie}}
+
+### listLostFound
+GET {{base}}/lost-found
+Cookie: {{sessionCookie}}
+
+### listMemberPosts
+GET {{base}}/members/{{memberId}}
+Cookie: {{sessionCookie}}
+
+### listMyPosts
+GET {{base}}/mine
+Cookie: {{sessionCookie}}
+
+### countMyPosts
+GET {{base}}/mine/count
+Cookie: {{sessionCookie}}
+
+### searchPosts
+GET {{base}}/search?term=christmas
+Cookie: {{sessionCookie}}
+
+### listTrending
+GET {{base}}/trending
+Cookie: {{sessionCookie}}
+
+### listOnThisDay
+GET {{base}}/on-this-day
+Cookie: {{sessionCookie}}
+
+### createStory (text only — colored)
+# @name createStory
+POST {{base}}/stories
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "body": "On my way!", "color": "sunset" }
+
+### createStory (with a photo — run uploadPhoto first)
+# @name createStoryPhoto
+POST {{base}}/stories
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "body": "On my way!", "mediaUrl": "{{photoUrl}}", "color": "#FFB347" }
+
+### getStory
+GET {{base}}/stories/{{storyId}}
+Cookie: {{sessionCookie}}
+
+### updateStory — change text and color
+PATCH {{base}}/stories/{{storyId}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "body": "Almost there!", "color": "ocean" }
+
+### restoreStory
+PATCH {{base}}/stories/{{storyId}}/restore
+Cookie: {{sessionCookie}}
+
+### listStories
+GET {{base}}/stories
+Cookie: {{sessionCookie}}
+
+### listMyStoryArchive
+GET {{base}}/stories/archive
+Cookie: {{sessionCookie}}
+
+### listMemberStories
+GET {{base}}/stories/members/{{memberId}}
+Cookie: {{sessionCookie}}
+
+### listMyComments
+GET {{base}}/comments/mine
+Cookie: {{sessionCookie}}
+
+### getComment
+GET {{base}}/comments/{{commentId}}
+Cookie: {{sessionCookie}}
+
+### updateComment
+PATCH {{base}}/comments/{{commentId}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "body": "Love this photo" }
+
+### restoreComment (admin)
+PATCH {{base}}/comments/{{commentId}}/restore
+Cookie: {{sessionCookie}}
+
+### listComments
+GET {{base}}/{{postId}}/comments
+Cookie: {{sessionCookie}}
+
+### countComments
+GET {{base}}/{{postId}}/comments/count
+Cookie: {{sessionCookie}}
+
+### listMyLikedPosts
+GET {{base}}/liked
+Cookie: {{sessionCookie}}
+
+### likePost
+POST {{base}}/{{postId}}/like
+Cookie: {{sessionCookie}}
+
+### listPostLikes
+GET {{base}}/{{postId}}/likes
+Cookie: {{sessionCookie}}
+
+### listMySharedWithParents
+GET {{base}}/parents/mine
+Cookie: {{sessionCookie}}
+
+### listAllSharedWithParents (admin)
+GET {{base}}/parents/all
+Cookie: {{sessionCookie}}
+
+### hideAllMyPostsFromParents
+PATCH {{base}}/parents/hide-mine
+Cookie: {{sessionCookie}}
+
+### showAllMyPostsToParents
+PATCH {{base}}/parents/show-mine
+Cookie: {{sessionCookie}}
+
+### countMyPostsSharedWithParents
+GET {{base}}/parents/count-mine
+Cookie: {{sessionCookie}}
+
+### listAllHiddenFromParents (admin)
+GET {{base}}/parents/hidden
+Cookie: {{sessionCookie}}
+
+### setPostVisibility
+PATCH {{base}}/{{postId}}/visibility
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "visibleToParents": true }
+
+### hidePostFromParents — author or admin
+PATCH {{base}}/{{postId}}/hide-from-parents
+Cookie: {{sessionCookie}}
+
+### showPostToParents — author or admin
+PATCH {{base}}/{{postId}}/show-to-parents
+Cookie: {{sessionCookie}}
+
+### listAlbums
+GET {{base}}/albums
+Cookie: {{sessionCookie}}
+
+### getAlbum
+GET {{base}}/albums/{{albumId}}
+Cookie: {{sessionCookie}}
+
+### updateAlbum
+PATCH {{base}}/albums/{{albumId}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "title": "Christmas Memories" }
+
+### setAlbumVisibility (admin)
+PATCH {{base}}/albums/{{albumId}}/visibility
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "visibleToParents": true }
+
+### listAlbumPosts
+GET {{base}}/albums/{{albumId}}/posts
+Cookie: {{sessionCookie}}
+
+### countAlbumPosts
+GET {{base}}/albums/{{albumId}}/count
+Cookie: {{sessionCookie}}
+
+### addPostToAlbum
+POST {{base}}/albums/{{albumId}}/posts/{{postId}}
+Cookie: {{sessionCookie}}
+
+### listMyDeletedPosts
+GET {{base}}/deleted/mine
+Cookie: {{sessionCookie}}
+
+### listAllDeletedPosts (admin)
+GET {{base}}/deleted/all
+Cookie: {{sessionCookie}}
+
+### getPost
+GET {{base}}/{{postId}}
+Cookie: {{sessionCookie}}
+
+### updatePost — change color
+PATCH {{base}}/{{postId}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "body": "Merry Christmas, cousins!", "color": "#A78BFA" }
+
+### restorePost
+PATCH {{base}}/{{postId}}/restore
+Cookie: {{sessionCookie}}
+
+### pruneExpiredStories (admin)
+DELETE {{base}}/stories/prune
+Cookie: {{sessionCookie}}
+
+### deleteStory
+DELETE {{base}}/stories/{{storyId}}
+Cookie: {{sessionCookie}}
+
+### deleteComment
+DELETE {{base}}/comments/{{commentId}}
+Cookie: {{sessionCookie}}
+
+### unlikePost
+DELETE {{base}}/{{postId}}/like
+Cookie: {{sessionCookie}}
+
+### deleteAlbum (admin)
+DELETE {{base}}/albums/{{albumId}}
+Cookie: {{sessionCookie}}
+
+### removePostFromAlbum
+DELETE {{base}}/albums/{{albumId}}/posts/{{postId}}
+Cookie: {{sessionCookie}}
+
+### purgeDeletedPosts (admin)
+DELETE {{base}}/deleted/purge
+Cookie: {{sessionCookie}}
+
+### deletePost
+DELETE {{base}}/{{postId}}
+Cookie: {{sessionCookie}}

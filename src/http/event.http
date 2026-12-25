@@ -1,0 +1,270 @@
+### event.http  (VS Code REST Client extension)
+@auth = http://localhost:3000/api/auth
+@base = http://localhost:3000/api/events
+@email = cousin1@example.com
+@password = YourTestPass123
+
+@sessionCookie = c33284c572dedd0bcc6e8f22736ca6716d585c471598c028645ae1162e6b85f7
+
+@activityId = {{createActivity.response.body.data.id}}
+@itemId = {{createBringItem.response.body.data.id}}
+@pollId = {{createPoll.response.body.data.id}}
+@meetingId = {{createMeeting.response.body.data.id}}
+@actionItemId = {{createActionItem.response.body.data.id}}
+@decisionId = {{createDecision.response.body.data.id}}
+@memberId =
+
+### Log in
+# @name login
+POST {{auth}}/login
+Content-Type: application/json
+
+{ "identifier": "{{email}}", "password": "{{password}}" }
+
+# =========================================================
+#  ACTIVITIES
+# =========================================================
+### listActivities — upcoming
+GET {{base}}/activities?upcoming=true
+Cookie: {{sessionCookie}}
+
+### listActivities — by type
+GET {{base}}/activities?type=vacation&status=planned
+Cookie: {{sessionCookie}}
+
+### createActivity — leaders only
+# @name createActivity
+POST {{base}}/activities
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "type": "vacation",
+  "title": "Nakuru December Trip",
+  "description": "Three days in Nakuru with the cousins",
+  "location": "Nakuru",
+  "startsAt": "2026-12-26T08:00:00.000Z",
+  "endsAt": "2026-12-28T18:00:00.000Z",
+  "budget": 45000,
+  "visibleToParents": true
+}
+
+### getActivity
+GET {{base}}/activities/{{activityId}}
+Cookie: {{sessionCookie}}
+
+### updateActivity
+PATCH {{base}}/activities/{{activityId}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "status": "open", "description": "Updated description" }
+
+### deleteActivity (admin)
+DELETE {{base}}/activities/{{activityId}}
+Cookie: {{sessionCookie}}
+
+# =========================================================
+#  RSVPs + TRANSPORT
+# =========================================================
+### listRsvps
+GET {{base}}/activities/{{activityId}}/rsvps
+Cookie: {{sessionCookie}}
+
+### upsertRsvp — I'm coming, 3 spare seats, from Nairobi
+POST {{base}}/activities/{{activityId}}/rsvp
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "status": "coming",
+  "travellingFrom": "Nairobi",
+  "spareSeats": 3,
+  "note": "Leaving at 6am"
+}
+
+### getRsvp — mine
+GET {{base}}/activities/{{activityId}}/rsvps/{{memberId}}
+Cookie: {{sessionCookie}}
+
+### cancelMyRsvp
+DELETE {{base}}/activities/{{activityId}}/rsvp
+Cookie: {{sessionCookie}}
+
+# =========================================================
+#  BRING ITEMS
+# =========================================================
+### listBringItems
+GET {{base}}/activities/{{activityId}}/items
+Cookie: {{sessionCookie}}
+
+### createBringItem
+# @name createBringItem
+POST {{base}}/activities/{{activityId}}/items
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "item": "Charcoal", "quantity": 2 }
+
+### updateBringItem
+PATCH {{base}}/items/{{itemId}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "quantity": 3 }
+
+### deleteBringItem
+DELETE {{base}}/items/{{itemId}}
+Cookie: {{sessionCookie}}
+
+# =========================================================
+#  POLLS
+# =========================================================
+### listPolls
+GET {{base}}/polls
+Cookie: {{sessionCookie}}
+
+### listPolls — for one activity
+GET {{base}}/polls?activityId={{activityId}}
+Cookie: {{sessionCookie}}
+
+### createPoll
+# @name createPoll
+POST {{base}}/polls
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "activityId": "{{activityId}}",
+  "question": "Where should we stay?",
+  "closesAt": "2026-12-20T00:00:00.000Z",
+  "options": ["Lakeview Resort", "Naivasha Lodge", "Nakuru Guesthouse"]
+}
+
+### getPoll
+GET {{base}}/polls/{{pollId}}
+Cookie: {{sessionCookie}}
+
+### updatePoll
+PATCH {{base}}/polls/{{pollId}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "question": "Where should we stay? (final)" }
+
+### vote — pick the first option (replace with real optionId from getPoll)
+POST {{base}}/polls/{{pollId}}/vote
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "optionId": "64e0fad6-81d5-44ff-b4b4-f8795d3e9647" }
+
+### removeVote
+DELETE {{base}}/polls/{{pollId}}/vote
+Cookie: {{sessionCookie}}
+
+### deletePoll (leader)
+DELETE {{base}}/polls/{{pollId}}
+Cookie: {{sessionCookie}}
+
+# =========================================================
+#  MEETINGS + LEADERSHIP
+# =========================================================
+### listMeetings
+GET {{base}}/meetings
+Cookie: {{sessionCookie}}
+
+### createMeeting — secretary only
+# @name createMeeting
+POST {{base}}/meetings
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "heldAt": "2026-12-20T14:00:00.000Z",
+  "title": "December Planning Meeting",
+  "agenda": "1. Trip budget\\n2. Transport\\n3. Food",
+  "venue": "Gakenye's place",
+  "minutes": "TBD"
+}
+
+### getMeeting
+GET {{base}}/meetings/{{meetingId}}
+Cookie: {{sessionCookie}}
+
+### updateMeeting — add minutes
+PATCH {{base}}/meetings/{{meetingId}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "minutes": "Agreed on Lakeview Resort. Budget 45,000 KES." }
+
+### deleteMeeting (admin)
+DELETE {{base}}/meetings/{{meetingId}}
+Cookie: {{sessionCookie}}
+
+# =========================================================
+#  ATTENDANCE
+# =========================================================
+### listAttendance
+GET {{base}}/meetings/{{meetingId}}/attendance
+Cookie: {{sessionCookie}}
+
+### recordAttendance
+PATCH {{base}}/meetings/{{meetingId}}/attendance/{{memberId}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "present": true, "note": "Arrived on time" }
+
+# =========================================================
+#  ACTION ITEMS
+# =========================================================
+### listActionItems
+GET {{base}}/meetings/{{meetingId}}/action-items
+Cookie: {{sessionCookie}}
+
+### createActionItem
+# @name createActionItem
+POST {{base}}/meetings/{{meetingId}}/action-items
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "task": "Book Lakeview Resort",
+  "assigneeId": "REPLACE_WITH_MEMBER_ID",
+  "dueAt": "2026-12-22T00:00:00.000Z"
+}
+
+### updateActionItem — mark done
+PATCH {{base}}/action-items/{{actionItemId}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "status": "done" }
+
+### deleteActionItem
+DELETE {{base}}/action-items/{{actionItemId}}
+Cookie: {{sessionCookie}}
+
+# =========================================================
+#  DECISIONS
+# =========================================================
+### listDecisions
+GET {{base}}/decisions
+Cookie: {{sessionCookie}}
+
+### createDecision
+# @name createDecision
+POST {{base}}/decisions
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "meetingId": "{{meetingId}}",
+  "decision": "The trip will be 3 days in Nakuru, budget 45,000 KES."
+}
+
+### deleteDecision
+DELETE {{base}}/decisions/{{decisionId}}
+Cookie: {{sessionCookie}}

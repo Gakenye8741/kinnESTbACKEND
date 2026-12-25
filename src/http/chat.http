@@ -1,0 +1,240 @@
+### chat.http  (VS Code REST Client extension)
+@auth = http://localhost:3000/api/auth
+@base = http://localhost:3000/api/chat
+@email = cousin1@example.com
+@password = YourTestPass123
+
+# --- real member IDs from your /members response ---
+@gakenye = add58b50-78bd-46cb-b2dd-2ac68fb55eb1
+@cousin1 = a452d661-d5f3-4f73-9d4a-0257b33da001
+@cousin3 = 915ff75e-0259-465c-8625-769da27a4f2f
+@cousin2 = 96dd6e68-6966-4568-bc03-f52ba7e9be59
+@wanjiku = 15657a52-ba0a-41f5-9e7d-27770da35d4e
+@sessionCookie=
+# convenience aliases used by the requests below
+@memberId = {{cousin1}}
+@otherMemberId = {{cousin2}}
+
+@conversationId = {{createDirectChat.response.body.data.id}}
+@groupId = {{createGroupChat.response.body.data.id}}
+@messageId = {{sendMessage.response.body.data.id}}
+
+### Log in
+# @name login
+POST {{auth}}/login
+Content-Type: application/json
+
+{ "identifier": "{{email}}", "password": "{{password}}" }
+
+# =========================================================
+#  WHATSAPP-STYLE CHAT LIST
+# =========================================================
+### listMyChats — every chat with last message + unread count
+GET {{base}}/chats
+Cookie: {{sessionCookie}}
+
+# =========================================================
+#  DIRECT CHAT (1-on-1, reused if it already exists)
+# =========================================================
+### createDirectChat — with Test Cousin Two
+# @name createDirectChat
+POST {{base}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "kind": "direct", "memberIds": ["{{otherMemberId}}"] }
+
+### createDirectChat — with Wanjiku
+# @name createDirectChatWanjiku
+POST {{base}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "kind": "direct", "memberIds": ["{{wanjiku}}"] }
+
+# =========================================================
+#  GROUP CHAT (WhatsApp-style)
+# =========================================================
+### createGroupChat — Gakenye + Cousin One + Cousin Two + Cousin Three
+# @name createGroupChat
+POST {{base}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "kind": "group",
+  "title": "Nakuru Cousins",
+  "description": "Planning the December trip",
+  "memberIds": ["{{gakenye}}", "{{cousin2}}", "{{cousin3}}"]
+}
+
+### createGroupChat — smaller group with Wanjiku
+# @name createGroupChatWanjiku
+POST {{base}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "kind": "group",
+  "title": "Wanjiku & Cousins",
+  "description": "Chapati club",
+  "memberIds": ["{{wanjiku}}", "{{cousin2}}"]
+}
+
+### updateGroup — change title / description / avatar
+PATCH {{base}}/{{groupId}}/group
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "title": "Nakuru Cousins 2026", "description": "Trip planning" }
+
+### listConversationMembers
+GET {{base}}/{{groupId}}/members
+Cookie: {{sessionCookie}}
+
+### addMembers to a group — add Test Cousin One
+POST {{base}}/{{groupId}}/members
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "memberIds": ["{{cousin1}}"] }
+
+### promote a member to group admin — promote Cousin Two
+PATCH {{base}}/{{groupId}}/members/{{cousin2}}/role
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "role": "admin" }
+
+### demote a member back to member
+PATCH {{base}}/{{groupId}}/members/{{cousin2}}/role
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "role": "member" }
+
+### remove a member from a group — remove Cousin Three
+DELETE {{base}}/{{groupId}}/members/{{cousin3}}
+Cookie: {{sessionCookie}}
+
+### leave a group
+POST {{base}}/{{groupId}}/leave
+Cookie: {{sessionCookie}}
+
+### mute a chat
+PATCH {{base}}/{{groupId}}/mute
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "mutedUntil": "2027-01-01T00:00:00.000Z" }
+
+### unmute a chat
+PATCH {{base}}/{{groupId}}/mute
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "mutedUntil": null }
+
+### pin a chat
+PATCH {{base}}/{{groupId}}/pin
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "pinned": true }
+
+### unpin a chat
+PATCH {{base}}/{{groupId}}/pin
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "pinned": false }
+
+# =========================================================
+#  MESSAGES
+# =========================================================
+### sendMessage — text
+# @name sendMessage
+POST {{base}}/{{groupId}}/messages
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "body": "Karibu everyone!" }
+
+### sendMessage — with photo (run uploadChatPhoto first)
+POST {{base}}/{{groupId}}/messages
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "body": "Look at this!", "mediaUrl": "{{chatPhotoUrl}}" }
+
+### listMessages — newest first, paged
+GET {{base}}/{{groupId}}/messages?limit=50
+Cookie: {{sessionCookie}}
+
+### listMessages — older page
+GET {{base}}/{{groupId}}/messages?limit=50&before=2026-12-25T00:00:00.000Z
+Cookie: {{sessionCookie}}
+
+### searchMessages
+GET {{base}}/{{groupId}}/messages/search?term=karibu
+Cookie: {{sessionCookie}}
+
+### getMessage
+GET {{base}}/messages/{{messageId}}
+Cookie: {{sessionCookie}}
+
+### updateMessage — edit your own message
+PATCH {{base}}/messages/{{messageId}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "body": "Karibu everyone! (edited)" }
+
+### deleteMessage
+DELETE {{base}}/messages/{{messageId}}
+Cookie: {{sessionCookie}}
+
+### markConversationRead
+POST {{base}}/{{groupId}}/read
+Cookie: {{sessionCookie}}
+
+### countUnread
+GET {{base}}/{{groupId}}/unread
+Cookie: {{sessionCookie}}
+
+# =========================================================
+#  PINNED MESSAGES
+# =========================================================
+### getPinnedMessage
+GET {{base}}/{{groupId}}/pinned
+Cookie: {{sessionCookie}}
+
+### pinMessage
+PATCH {{base}}/messages/{{messageId}}/pin
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "pinned": true }
+
+### unpinMessage
+PATCH {{base}}/messages/{{messageId}}/pin
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "pinned": false }
+
+# =========================================================
+#  PHOTOS
+# =========================================================
+### uploadChatPhoto
+# @name uploadChatPhoto
+POST {{base}}/photos
+Content-Type: multipart/form-data; boundary=----ChatBoundary
+Cookie: {{sessionCookie}}
+
+------ChatBoundary
+Content-Disposition: form-data; name="photo"; filename="test.jpg"
+Content-Type: image/jpeg
+
+< ./test.jpg
+------ChatBoundary--
