@@ -3,14 +3,14 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
-  "scripts": {
-    "dev": "tsx watch ./src/server.ts",
-    "start": "node ./dist/src/server.js",
-    "build": "tsc",
-    "seed": "tsx src/drizzle/seed.ts",
-    "gen": "drizzle-kit generate",
-    "migrate": "tsx ./src/drizzle/migrate.ts"
-  },
+ "scripts": {
+  "dev": "tsx watch ./src/server.ts",
+  "start": "node ./dist/server.js",
+  "build": "tsc",
+  "seed": "tsx src/drizzle/seed.ts",
+  "gen": "drizzle-kit generate",
+  "migrate": "tsx ./src/drizzle/migrate.ts"
+},
   "keywords": [],
   "author": "",
   "license": "ISC",
