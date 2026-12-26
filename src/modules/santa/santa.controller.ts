@@ -37,7 +37,9 @@ import {
    UTILS
    ========================================================= */
 const sendError = (res: Response, err: unknown): void => {
-  if (err instanceof SantaError) return void res.status(err.httpStatus).json({ error: err.message });
+  if (err instanceof SantaError) {
+    return void res.status(err.httpStatus).json({ error: err.message });
+  }
   console.error("[SANTA UNHANDLED]", err);
   res.status(500).json({ error: "Something went wrong. Please try again." });
 };
@@ -48,10 +50,13 @@ const sendError = (res: Response, err: unknown): void => {
 export const createSanta: RequestHandler = async (req, res) => {
   try {
     const parsedBody = createSantaValidator.safeParse(req.body ?? {});
-    if (!parsedBody.success) return void res.status(400).json({ error: parsedBody.error.issues });
+    if (!parsedBody.success) {
+      return void res.status(400).json({ error: parsedBody.error.issues });
+    }
     const data = parsedBody.data;
     const viewer = await getViewerService(req.member!.id);
-    res.status(201).json({ santa: await createSantaService(viewer, data) });
+    const santa = await createSantaService(viewer, data);
+    return void res.status(201).json({ santa });
   } catch (err) {
     return sendError(res, err);
   }
@@ -60,7 +65,8 @@ export const createSanta: RequestHandler = async (req, res) => {
 export const listSantas: RequestHandler = async (req, res) => {
   try {
     const viewer = await getViewerService(req.member!.id);
-    res.json({ santas: await listSantasService() });
+    const santas = await listSantasService();
+    return void res.json({ santas });
   } catch (err) {
     return sendError(res, err);
   }
@@ -69,10 +75,13 @@ export const listSantas: RequestHandler = async (req, res) => {
 export const getSanta: RequestHandler = async (req, res) => {
   try {
     const parsedParams = activityParamValidator.safeParse(req.params);
-    if (!parsedParams.success) return void res.status(400).json({ error: parsedParams.error.issues });
+    if (!parsedParams.success) {
+      return void res.status(400).json({ error: parsedParams.error.issues });
+    }
     const { activityId } = parsedParams.data;
     const viewer = await getViewerService(req.member!.id);
-    res.json({ santa: await getSantaService(viewer, activityId) });
+    const santa = await getSantaService(viewer, activityId);
+    return void res.json({ santa });
   } catch (err) {
     return sendError(res, err);
   }
@@ -81,13 +90,18 @@ export const getSanta: RequestHandler = async (req, res) => {
 export const updateSanta: RequestHandler = async (req, res) => {
   try {
     const parsedParams = activityParamValidator.safeParse(req.params);
-    if (!parsedParams.success) return void res.status(400).json({ error: parsedParams.error.issues });
+    if (!parsedParams.success) {
+      return void res.status(400).json({ error: parsedParams.error.issues });
+    }
     const { activityId } = parsedParams.data;
     const parsedBody = updateSantaValidator.safeParse(req.body ?? {});
-    if (!parsedBody.success) return void res.status(400).json({ error: parsedBody.error.issues });
+    if (!parsedBody.success) {
+      return void res.status(400).json({ error: parsedBody.error.issues });
+    }
     const data = parsedBody.data;
     const viewer = await getViewerService(req.member!.id);
-    res.json({ santa: await updateSantaService(viewer, activityId, data) });
+    const santa = await updateSantaService(viewer, activityId, data);
+    return void res.json({ santa });
   } catch (err) {
     return sendError(res, err);
   }
@@ -96,10 +110,13 @@ export const updateSanta: RequestHandler = async (req, res) => {
 export const closeSanta: RequestHandler = async (req, res) => {
   try {
     const parsedParams = activityParamValidator.safeParse(req.params);
-    if (!parsedParams.success) return void res.status(400).json({ error: parsedParams.error.issues });
+    if (!parsedParams.success) {
+      return void res.status(400).json({ error: parsedParams.error.issues });
+    }
     const { activityId } = parsedParams.data;
     const viewer = await getViewerService(req.member!.id);
-    res.json({ santa: await closeSantaService(viewer, activityId) });
+    const santa = await closeSantaService(viewer, activityId);
+    return void res.json({ santa });
   } catch (err) {
     return sendError(res, err);
   }
@@ -108,10 +125,13 @@ export const closeSanta: RequestHandler = async (req, res) => {
 export const cancelSanta: RequestHandler = async (req, res) => {
   try {
     const parsedParams = activityParamValidator.safeParse(req.params);
-    if (!parsedParams.success) return void res.status(400).json({ error: parsedParams.error.issues });
+    if (!parsedParams.success) {
+      return void res.status(400).json({ error: parsedParams.error.issues });
+    }
     const { activityId } = parsedParams.data;
     const viewer = await getViewerService(req.member!.id);
-    res.json({ santa: await cancelSantaService(viewer, activityId) });
+    const santa = await cancelSantaService(viewer, activityId);
+    return void res.json({ santa });
   } catch (err) {
     return sendError(res, err);
   }
@@ -123,10 +143,13 @@ export const cancelSanta: RequestHandler = async (req, res) => {
 export const listParticipants: RequestHandler = async (req, res) => {
   try {
     const parsedParams = activityParamValidator.safeParse(req.params);
-    if (!parsedParams.success) return void res.status(400).json({ error: parsedParams.error.issues });
+    if (!parsedParams.success) {
+      return void res.status(400).json({ error: parsedParams.error.issues });
+    }
     const { activityId } = parsedParams.data;
     const viewer = await getViewerService(req.member!.id);
-    res.json({ participants: await listParticipantsService(activityId) });
+    const participants = await listParticipantsService(activityId);
+    return void res.json({ participants });
   } catch (err) {
     return sendError(res, err);
   }
@@ -135,13 +158,18 @@ export const listParticipants: RequestHandler = async (req, res) => {
 export const addParticipants: RequestHandler = async (req, res) => {
   try {
     const parsedParams = activityParamValidator.safeParse(req.params);
-    if (!parsedParams.success) return void res.status(400).json({ error: parsedParams.error.issues });
+    if (!parsedParams.success) {
+      return void res.status(400).json({ error: parsedParams.error.issues });
+    }
     const { activityId } = parsedParams.data;
     const parsedBody = participantsValidator.safeParse(req.body ?? {});
-    if (!parsedBody.success) return void res.status(400).json({ error: parsedBody.error.issues });
+    if (!parsedBody.success) {
+      return void res.status(400).json({ error: parsedBody.error.issues });
+    }
     const { memberIds } = parsedBody.data;
     const viewer = await getViewerService(req.member!.id);
-    res.json({ participants: await addParticipantsService(viewer, activityId, memberIds) });
+    const participants = await addParticipantsService(viewer, activityId, memberIds);
+    return void res.json({ participants });
   } catch (err) {
     return sendError(res, err);
   }
@@ -150,11 +178,13 @@ export const addParticipants: RequestHandler = async (req, res) => {
 export const removeParticipant: RequestHandler = async (req, res) => {
   try {
     const parsedParams = participantParamValidator.safeParse(req.params);
-    if (!parsedParams.success) return void res.status(400).json({ error: parsedParams.error.issues });
+    if (!parsedParams.success) {
+      return void res.status(400).json({ error: parsedParams.error.issues });
+    }
     const { activityId, memberId } = parsedParams.data;
     const viewer = await getViewerService(req.member!.id);
     await removeParticipantService(viewer, activityId, memberId);
-    res.json({ message: "Removed." });
+    return void res.json({ message: "Removed." });
   } catch (err) {
     return sendError(res, err);
   }
@@ -166,10 +196,13 @@ export const removeParticipant: RequestHandler = async (req, res) => {
 export const drawSanta: RequestHandler = async (req, res) => {
   try {
     const parsedParams = activityParamValidator.safeParse(req.params);
-    if (!parsedParams.success) return void res.status(400).json({ error: parsedParams.error.issues });
+    if (!parsedParams.success) {
+      return void res.status(400).json({ error: parsedParams.error.issues });
+    }
     const { activityId } = parsedParams.data;
     const viewer = await getViewerService(req.member!.id);
-    res.json({ result: await drawSantaService(viewer, activityId) });
+    const result = await drawSantaService(viewer, activityId);
+    return void res.json({ result });
   } catch (err) {
     return sendError(res, err);
   }
@@ -178,11 +211,14 @@ export const drawSanta: RequestHandler = async (req, res) => {
 export const getMyMatch: RequestHandler = async (req, res) => {
   try {
     const parsedParams = activityParamValidator.safeParse(req.params);
-    if (!parsedParams.success) return void res.status(400).json({ error: parsedParams.error.issues });
+    if (!parsedParams.success) {
+      return void res.status(400).json({ error: parsedParams.error.issues });
+    }
     const { activityId } = parsedParams.data;
     const viewer = await getViewerService(req.member!.id);
     res.set("Cache-Control", "no-store");
-    res.json({ match: await getMyMatchService(viewer, activityId) });
+    const match = await getMyMatchService(viewer, activityId);
+    return void res.json({ match });
   } catch (err) {
     return sendError(res, err);
   }
@@ -194,10 +230,13 @@ export const getMyMatch: RequestHandler = async (req, res) => {
 export const listMyWishes: RequestHandler = async (req, res) => {
   try {
     const parsedParams = activityParamValidator.safeParse(req.params);
-    if (!parsedParams.success) return void res.status(400).json({ error: parsedParams.error.issues });
+    if (!parsedParams.success) {
+      return void res.status(400).json({ error: parsedParams.error.issues });
+    }
     const { activityId } = parsedParams.data;
     const viewer = await getViewerService(req.member!.id);
-    res.json({ wishes: await listMyWishesService(viewer, activityId) });
+    const wishes = await listMyWishesService(viewer, activityId);
+    return void res.json({ wishes });
   } catch (err) {
     return sendError(res, err);
   }
@@ -206,13 +245,18 @@ export const listMyWishes: RequestHandler = async (req, res) => {
 export const addWish: RequestHandler = async (req, res) => {
   try {
     const parsedParams = activityParamValidator.safeParse(req.params);
-    if (!parsedParams.success) return void res.status(400).json({ error: parsedParams.error.issues });
+    if (!parsedParams.success) {
+      return void res.status(400).json({ error: parsedParams.error.issues });
+    }
     const { activityId } = parsedParams.data;
     const parsedBody = addWishValidator.safeParse(req.body ?? {});
-    if (!parsedBody.success) return void res.status(400).json({ error: parsedBody.error.issues });
+    if (!parsedBody.success) {
+      return void res.status(400).json({ error: parsedBody.error.issues });
+    }
     const data = parsedBody.data;
     const viewer = await getViewerService(req.member!.id);
-    res.status(201).json({ wish: await addWishService(viewer, activityId, data) });
+    const wish = await addWishService(viewer, activityId, data);
+    return void res.status(201).json({ wish });
   } catch (err) {
     return sendError(res, err);
   }
@@ -221,13 +265,18 @@ export const addWish: RequestHandler = async (req, res) => {
 export const updateWish: RequestHandler = async (req, res) => {
   try {
     const parsedParams = wishParamValidator.safeParse(req.params);
-    if (!parsedParams.success) return void res.status(400).json({ error: parsedParams.error.issues });
+    if (!parsedParams.success) {
+      return void res.status(400).json({ error: parsedParams.error.issues });
+    }
     const { activityId, wishId } = parsedParams.data;
     const parsedBody = updateWishValidator.safeParse(req.body ?? {});
-    if (!parsedBody.success) return void res.status(400).json({ error: parsedBody.error.issues });
+    if (!parsedBody.success) {
+      return void res.status(400).json({ error: parsedBody.error.issues });
+    }
     const data = parsedBody.data;
     const viewer = await getViewerService(req.member!.id);
-    res.json({ wish: await updateWishService(viewer, activityId, wishId, data) });
+    const wish = await updateWishService(viewer, activityId, wishId, data);
+    return void res.json({ wish });
   } catch (err) {
     return sendError(res, err);
   }
@@ -236,11 +285,13 @@ export const updateWish: RequestHandler = async (req, res) => {
 export const deleteWish: RequestHandler = async (req, res) => {
   try {
     const parsedParams = wishParamValidator.safeParse(req.params);
-    if (!parsedParams.success) return void res.status(400).json({ error: parsedParams.error.issues });
+    if (!parsedParams.success) {
+      return void res.status(400).json({ error: parsedParams.error.issues });
+    }
     const { activityId, wishId } = parsedParams.data;
     const viewer = await getViewerService(req.member!.id);
     await deleteWishService(viewer, activityId, wishId);
-    res.json({ message: "Removed." });
+    return void res.json({ message: "Removed." });
   } catch (err) {
     return sendError(res, err);
   }
@@ -252,11 +303,14 @@ export const deleteWish: RequestHandler = async (req, res) => {
 export const listHintsToMyPerson: RequestHandler = async (req, res) => {
   try {
     const parsedParams = activityParamValidator.safeParse(req.params);
-    if (!parsedParams.success) return void res.status(400).json({ error: parsedParams.error.issues });
+    if (!parsedParams.success) {
+      return void res.status(400).json({ error: parsedParams.error.issues });
+    }
     const { activityId } = parsedParams.data;
     const viewer = await getViewerService(req.member!.id);
     res.set("Cache-Control", "no-store");
-    res.json({ hints: await listHintsService(viewer, activityId, "giver") });
+    const hints = await listHintsService(viewer, activityId, "giver");
+    return void res.json({ hints });
   } catch (err) {
     return sendError(res, err);
   }
@@ -265,13 +319,18 @@ export const listHintsToMyPerson: RequestHandler = async (req, res) => {
 export const sendHintToMyPerson: RequestHandler = async (req, res) => {
   try {
     const parsedParams = activityParamValidator.safeParse(req.params);
-    if (!parsedParams.success) return void res.status(400).json({ error: parsedParams.error.issues });
+    if (!parsedParams.success) {
+      return void res.status(400).json({ error: parsedParams.error.issues });
+    }
     const { activityId } = parsedParams.data;
     const parsedBody = hintValidator.safeParse(req.body ?? {});
-    if (!parsedBody.success) return void res.status(400).json({ error: parsedBody.error.issues });
+    if (!parsedBody.success) {
+      return void res.status(400).json({ error: parsedBody.error.issues });
+    }
     const { body } = parsedBody.data;
     const viewer = await getViewerService(req.member!.id);
-    res.status(201).json({ hints: await sendHintService(viewer, activityId, "giver", body) });
+    const hints = await sendHintService(viewer, activityId, "giver", body);
+    return void res.status(201).json({ hints });
   } catch (err) {
     return sendError(res, err);
   }
@@ -280,11 +339,14 @@ export const sendHintToMyPerson: RequestHandler = async (req, res) => {
 export const listHintsFromMySanta: RequestHandler = async (req, res) => {
   try {
     const parsedParams = activityParamValidator.safeParse(req.params);
-    if (!parsedParams.success) return void res.status(400).json({ error: parsedParams.error.issues });
+    if (!parsedParams.success) {
+      return void res.status(400).json({ error: parsedParams.error.issues });
+    }
     const { activityId } = parsedParams.data;
     const viewer = await getViewerService(req.member!.id);
     res.set("Cache-Control", "no-store");
-    res.json({ hints: await listHintsService(viewer, activityId, "receiver") });
+    const hints = await listHintsService(viewer, activityId, "receiver");
+    return void res.json({ hints });
   } catch (err) {
     return sendError(res, err);
   }
@@ -293,13 +355,18 @@ export const listHintsFromMySanta: RequestHandler = async (req, res) => {
 export const replyToMySanta: RequestHandler = async (req, res) => {
   try {
     const parsedParams = activityParamValidator.safeParse(req.params);
-    if (!parsedParams.success) return void res.status(400).json({ error: parsedParams.error.issues });
+    if (!parsedParams.success) {
+      return void res.status(400).json({ error: parsedParams.error.issues });
+    }
     const { activityId } = parsedParams.data;
     const parsedBody = hintValidator.safeParse(req.body ?? {});
-    if (!parsedBody.success) return void res.status(400).json({ error: parsedBody.error.issues });
+    if (!parsedBody.success) {
+      return void res.status(400).json({ error: parsedBody.error.issues });
+    }
     const { body } = parsedBody.data;
     const viewer = await getViewerService(req.member!.id);
-    res.status(201).json({ hints: await sendHintService(viewer, activityId, "receiver", body) });
+    const hints = await sendHintService(viewer, activityId, "receiver", body);
+    return void res.status(201).json({ hints });
   } catch (err) {
     return sendError(res, err);
   }

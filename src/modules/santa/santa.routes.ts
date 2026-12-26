@@ -21,7 +21,7 @@ import {
   listHintsFromMySanta,
   replyToMySanta,
 } from "./santa.controller";
-import { requireAuth, requireRole } from "../../middleware/auth.middleware";
+import { adminAuth, requireAuth, requireRole } from "../../middleware/auth.middleware";
 
 const santaRouter = Router();
 santaRouter.use(requireAuth);
@@ -30,7 +30,7 @@ const organisers = requireRole("admin", "organising_secretary");
 /* =========================================================
    ACTIVITY
    ========================================================= */
-santaRouter.post("/", organisers, createSanta);
+santaRouter.post("/", adminAuth, createSanta);
 santaRouter.get("/", listSantas);
 santaRouter.get("/:activityId", getSanta);
 santaRouter.patch("/:activityId", organisers, updateSanta);

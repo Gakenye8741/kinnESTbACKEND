@@ -9,6 +9,8 @@
 @commentId = {{addComment.response.body.data.id}}
 @photoUrl = {{uploadPhoto.response.body.url}}
 @storyId = {{createStory.response.body.data.id}}
+@sessionCookie = c33284c572dedd0bcc6e8f22736ca6716d585c471598c028645ae1162e6b85f7
+
 
 ### Log in first (use the admin account for admin routes)
 # @name login
@@ -36,7 +38,7 @@ POST {{base}}/albums
 Content-Type: application/json
 Cookie: {{sessionCookie}}
 
-{ "title": "Christmas 2026" }
+{ "title": "Christmas 2027" }
 
 ### createPost
 # @name createPost

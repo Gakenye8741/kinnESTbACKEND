@@ -1,5 +1,5 @@
 ### src/routes/auth.http
-@baseUrl = http://localhost:3000/api/auth
+@baseUrl = https://kinnestbackend.onrender.com/api/auth
 @contentType = application/json
 
 # =========================================================
@@ -47,8 +47,7 @@ Content-Type: {{contentType}}
 
 {
   "identifier": "codewithgakenye@gmail.com",
-  "password": "Cousin@2026!",
-  "deviceName": "postman"
+  "password": "Cousin@2026!"
 }
 
 ### Login — Wanjiku signs in by PHONE (alternative)
@@ -84,7 +83,7 @@ Content-Type: {{contentType}}
 
 ### Get me — Wanjiku
 GET {{baseUrl}}/me
-Cookie: {{sessionCookie}}
+
 
 ### Update profile — Wanjiku edits her bio
 PATCH {{baseUrl}}/me
@@ -92,10 +91,10 @@ Content-Type: {{contentType}}
 Cookie: {{sessionCookie}}
 
 {
-  "fullName": "Wanjiku Kamau-Njoroge",
-  "nickname": "Wanji",
+  "fullName": "Gakenye",
+  "nickname": "Brayo",
   "email": "gakenyedesigns@gmail.com",
-  "bio": "Cousin from Nakuru. Loves chapati and long WhatsApp voice notes.",
+  "bio": "Cousin from Nakuru. Loves codingand long WhatsApp voice notes.",
   "town": "Nakuru",
   "lowDataMode": true,
   "birthDate": "2004-02-13"
@@ -182,3 +181,19 @@ Cookie: {{adminSessionCookie}}
   "memberId": "REPLACE_WITH_KAMAU_MEMBER_ID",
   "isActive": false
 }
+
+
+########
+
+
+### 1. Login admin
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{ "identifier": "gakenyedesigns@gmail.com", "password": "Admin@2024!" }
+
+### 2. Create Santa immediately
+POST http://localhost:3000/api/santa
+Content-Type: application/json
+
+{ "title": "TEST Santa 2027", "exchangeDate": "2026-12-31", "budget": 1000 }

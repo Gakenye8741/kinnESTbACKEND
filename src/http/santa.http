@@ -17,7 +17,7 @@
 @wanjikuId = 15657a52-ba0a-41f5-9e7d-27770da35d4e
 
 # Filled from the responses of createSanta and addWish
-@activityId = {{createSanta.response.body.santa.id}}
+@activityId = 72d8f039-8656-4053-baab-e6f680f496a2
 @wishId = {{addWish.response.body.wish.id}}
 @santaId = 4b30daca-f3e2-4f59-97d8-e14c64283358
 @wish1Id = a0d0d473-6c39-40be-9b79-79e4063f3961
@@ -36,7 +36,7 @@ Content-Type: application/json
 POST {{base}}
 Content-Type: application/json
 
-{ "title": "TEST Santa 2026", "exchangeDate": "2026-12-31", "budget": 1000 }
+{ "title": "TEST Santa 2027", "exchangeDate": "2026-12-31", "budget": 1000 }
 
 ### listSantas
 GET {{base}}
@@ -54,7 +54,7 @@ Content-Type: application/json
 POST {{base}}/{{activityId}}/participants
 Content-Type: application/json
 
-{ "memberIds": ["{{cousin1Id}}", "{{cousin2Id}}", "{{cousin3Id}}"] }
+{ "memberIds": ["{{cousin1Id}}", "{{cousin2Id}}", "{{cousin3Id}}","{{adminId}}"] }
 
 ### listParticipants
 GET {{base}}/{{activityId}}/participants
