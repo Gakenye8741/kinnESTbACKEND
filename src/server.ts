@@ -14,6 +14,7 @@ import chatRouter from "./modules/chat/chat.routes";
 import moneyRouter from "./modules/money/money.routes";
 import eventRouter from "./modules/events/event.routes";
 import personalRouter from "./modules/Personal/personal.routes";
+import spotlightRouter from "./modules/spotlight/spotlight.route";
 
 
 dotenv.config();
@@ -109,7 +110,7 @@ app.use("/api/auth", authRouter);
  app.use("/api/money", moneyRouter);
 app.use("/api/events", eventRouter);
 app.use("/api/personal", personalRouter);
-// app.use("/api/search", globalSearchRouter);
+app.use("/api/spotlight", spotlightRouter);
 // app.use("/api/reviews", reviewRouter);
 // app.use("/api/monetization", monetizationRouter);
 

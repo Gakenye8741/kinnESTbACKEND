@@ -2,9 +2,9 @@
 @auth = http://localhost:3000/api/auth
 @base = http://localhost:3000/api/money
 @email = cousin1@example.com
-@password = TYPE_SEED_PASSWORD
+@password = YourTestPass123
 
-@fundId = {{createFund.response.body.data.id}}
+@fundId = 7aba174d-c71e-4059-8082-8d8d4a46637f
 @contributionId = {{createContribution.response.body.data.id}}
 @expenseId = {{createExpense.response.body.data.id}}
 @sessionCookie = c33284c572dedd0bcc6e8f22736ca6716d585c471598c028645ae1162e6b85f7
@@ -46,7 +46,7 @@ PATCH {{base}}/funds/{{fundId}}
 Content-Type: application/json
 Cookie: {{sessionCookie}}
 
-{ "target": 120000, "description": "Transport and lodging for the Nakuru trip" }
+{ "target": 50000, "description": "Transport and lodging for the Nakuru trip" }
 
 ### fundLedger — contributions + expenses
 GET {{base}}/funds/{{fundId}}/ledger

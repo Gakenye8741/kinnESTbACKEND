@@ -1,0 +1,27 @@
+### Change these to match your setup
+@baseUrl = http://localhost:3000
+
+
+### 1. Log in (check the path and body match your Auth routes)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "identifier": "+254700000001",
+  "password": "YourTestPass123"
+}
+
+
+### 2. Person of the Week, signed in (expect 200). Run request 1 first; the cookie is sent for you
+GET {{baseUrl}}/api/spotlight
+
+
+### 3. Not signed in (expect 401)
+# @no-cookie-jar
+GET {{baseUrl}}/api/spotlight
+
+
+### 4. Wrong session (expect 401)
+# @no-cookie-jar
+GET {{baseUrl}}/api/spotlight
+Cookie: cousins_session=not-a-real-token
