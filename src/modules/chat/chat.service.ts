@@ -5,7 +5,7 @@ import {
   conversations, conversationMembers, messages, members,
   type TSelectMembers, type TSelectConversations, type TSelectMessages,
 } from "../../drizzle/schema";
-import { isMyUpload, isRealImage, storeImage, smallImage } from "../../middleware/media";
+import { isMyUpload, isMyVideoUpload, isRealImage, isRealVideo, storeImage, storeVideo, smallImage, smallVideo } from "../../middleware/media";
 import type {
   TPage, TCreateConversation, TUpdateConversation, TAddMembers,
   TSendMessage, TUpdateMessage,
@@ -25,6 +25,9 @@ export class ChatError extends Error {
 export type Viewer = Pick<TSelectMembers, "id" | "role" | "memberType" | "lowDataMode">;
 
 const person = { id: true, fullName: true, nickname: true, avatarUrl: true } as const;
+
+/** Each helper only changes its own kind of link. */
+const lighter = (url: string) => smallVideo(smallImage(url));
 
 /* =========================================================
    VIEWER (same shape as feed)
@@ -128,7 +131,16 @@ export const listConversationMembersService = async (v: Viewer, conversationId: 
 /* =========================================================
    2. CONVERSATIONS — WRITE
    ========================================================= */
+/** A new chat or group picture must be a photo this member uploaded through the app. */
+const assertMyPicture = (data: object, memberId: string) => {
+  const { avatarUrl } = data as { avatarUrl?: string | null };
+  if (avatarUrl && !isMyUpload(avatarUrl, memberId))
+    throw new ChatError("Upload the photo through the app first");
+};
+
 export const createConversationService = async (v: Viewer, data: TCreateConversation) => {
+  assertMyPicture(data, v.id);
+
   // everyone in the list must exist and be active
   const found = await db.query.members.findMany({
     where: and(inArray(members.id, data.memberIds), eq(members.isActive, true), isNull(members.deletedAt)),
@@ -164,12 +176,19 @@ export const createConversationService = async (v: Viewer, data: TCreateConversa
       kind: data.kind,
       activityId: data.activityId ?? null,
       title: data.title ?? null,
+      description: data.description ?? null,
+      avatarUrl: data.avatarUrl ?? null,
     }).returning();
     if (!conv) throw new ChatError("Failed to create conversation", 500);
 
     const allIds = Array.from(new Set([v.id, ...data.memberIds]));
     await tx.insert(conversationMembers)
-      .values(allIds.map((memberId) => ({ conversationId: conv.id, memberId })))
+      .values(allIds.map((memberId) => ({
+        conversationId: conv.id,
+        memberId,
+        // whoever creates a group can manage it
+        role: data.kind !== "direct" && memberId === v.id ? ("admin" as const) : ("member" as const),
+      })))
       .onConflictDoNothing();
 
     return conv;
@@ -180,6 +199,7 @@ export const updateConversationService = async (v: Viewer, conversationId: strin
   await assertInConversation(v, conversationId);
   const conv = await getConversationRow(conversationId);
   if (conv.kind === "direct" && data.title) throw new ChatError("Direct chats cannot be renamed", 400);
+  assertMyPicture(data, v.id);
   const [updated] = await db.update(conversations).set(data).where(eq(conversations.id, conversationId)).returning();
   return updated!;
 };
@@ -239,7 +259,7 @@ const messageShape = {
 
 const presentMessage = (v: Viewer, row: TSelectMessages & { sender: { id: string; fullName: string; nickname: string | null; avatarUrl: string | null } }) => ({
   ...row,
-  mediaUrl: row.mediaUrl && v.lowDataMode ? smallImage(row.mediaUrl) : row.mediaUrl,
+  mediaUrl: row.mediaUrl && v.lowDataMode ? lighter(row.mediaUrl) : row.mediaUrl,
 });
 
 export const listMessagesService = async (v: Viewer, conversationId: string, page: TPage) => {
@@ -306,8 +326,8 @@ export const countUnreadService = async (v: Viewer, conversationId: string) => {
    ========================================================= */
 export const sendMessageService = async (v: Viewer, conversationId: string, data: TSendMessage) => {
   await assertInConversation(v, conversationId);
-  if (data.mediaUrl && !isMyUpload(data.mediaUrl, v.id))
-    throw new ChatError("Upload the photo through the app first");
+  if (data.mediaUrl && !isMyUpload(data.mediaUrl, v.id) && !isMyVideoUpload(data.mediaUrl, v.id))
+    throw new ChatError("Upload the photo or video through the app first");
 
   const [row] = await db.insert(messages).values({
     conversationId,
@@ -324,7 +344,7 @@ export const updateMessageService = async (v: Viewer, messageId: string, data: T
   });
   if (!row) throw new ChatError("Message not found", 404);
   if (row.senderId !== v.id) throw new ChatError("Not yours to change", 403);
-  if (data.mediaUrl && !isMyUpload(data.mediaUrl, v.id))
+  if (data.mediaUrl && !isMyUpload(data.mediaUrl, v.id) && !isMyVideoUpload(data.mediaUrl, v.id))
     throw new ChatError("Upload the photo through the app first");
 
   const [updated] = await db.update(messages)
@@ -363,6 +383,17 @@ export const uploadChatPhotoService = async (v: Viewer, file?: { buffer: Buffer 
   } catch (err) {
     console.error("[CHAT PHOTO UPLOAD FAILED]", err);
     throw new ChatError("Photo upload failed. Please try again.", 502);
+  }
+};
+
+export const uploadChatVideoService = async (v: Viewer, file?: { buffer: Buffer }) => {
+  if (!file) throw new ChatError("Attach a video (field name: video)");
+  if (!isRealVideo(file.buffer)) throw new ChatError("Attach an MP4, MOV or WEBM video");
+  try {
+    return await storeVideo(file.buffer, v.id);
+  } catch (err) {
+    console.error("[CHAT VIDEO UPLOAD FAILED]", err);
+    throw new ChatError("Video upload failed. Please try again.", 502);
   }
 };
 
@@ -447,7 +478,10 @@ export const listMyChatsService = async (v: Viewer) => {
       id: c.id,
       kind: c.kind,
       title: c.kind === "direct" ? directTitle(c, v.id) : c.title,
-      avatarUrl: c.avatarUrl,
+      avatarUrl:
+        c.kind === "direct"
+          ? (c.conversationMembersAsConversation.find((m) => m.memberId !== v.id)?.member.avatarUrl ?? null)
+          : c.avatarUrl,
       description: c.description,
       activityId: c.activityId,
       memberCount: c.conversationMembersAsConversation.length,
@@ -463,7 +497,7 @@ export const listMyChatsService = async (v: Viewer) => {
         ? {
             id: last.id,
             body: last.body,
-            mediaUrl: last.mediaUrl && v.lowDataMode ? smallImage(last.mediaUrl) : last.mediaUrl,
+            mediaUrl: last.mediaUrl && v.lowDataMode ? lighter(last.mediaUrl) : last.mediaUrl,
             senderId: last.senderId,
             senderName: last.sender.fullName,
             createdAt: last.createdAt,
@@ -497,6 +531,7 @@ function directTitle(
    ========================================================= */
 export const updateGroupService = async (v: Viewer, conversationId: string, data: TUpdateGroup) => {
   await assertGroupAdmin(v, conversationId);
+  assertMyPicture(data, v.id);
   const [updated] = await db.update(conversations).set(data).where(eq(conversations.id, conversationId)).returning();
   if (!updated) throw new ChatError("Conversation not found", 404);
   return updated;

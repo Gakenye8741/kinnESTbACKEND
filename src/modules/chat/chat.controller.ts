@@ -28,6 +28,7 @@ import {
   updateGroupService,
   updateMessageService,
   uploadChatPhotoService,
+  uploadChatVideoService,
 } from "./chat.service";
 import {
   addMembersValidator,
@@ -274,6 +275,17 @@ export const uploadChatPhoto: RequestHandler = async (req, res) => {
     const viewer = await getViewerService(req.member!.id);
     const url = await uploadChatPhotoService(viewer, req.file);
     res.status(201).json({ message: "Photo uploaded.", url });
+  } catch (err) {
+    return sendError(res, err);
+  }
+};
+
+export const uploadChatVideo: RequestHandler = async (req, res) => {
+  try {
+    if (!req.file) return void res.status(400).json({ error: "Attach a video (field name: video)" });
+    const viewer = await getViewerService(req.member!.id);
+    const url = await uploadChatVideoService(viewer, req.file);
+    res.status(201).json({ message: "Video uploaded.", url });
   } catch (err) {
     return sendError(res, err);
   }

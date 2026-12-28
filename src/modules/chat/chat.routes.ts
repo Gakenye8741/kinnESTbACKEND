@@ -1,6 +1,7 @@
 // chat.routes.ts  (mount at /api/chat)
 import { Router, RequestHandler } from "express";
 import rateLimit from "express-rate-limit";
+import multer from "multer";
 import {
   addMembers,
   countUnread,
@@ -27,8 +28,9 @@ import {
   updateGroup,
   updateMessage,
   uploadChatPhoto,
+  uploadChatVideo,
 } from "./chat.controller";
-import { photoUpload } from "../../middleware/media";
+import { photoUpload, MAX_VIDEO_BYTES } from "../../middleware/media";
 import { requireAuth, requireRole } from "../../middleware/auth.middleware";
 
 const chatRouter = Router();
@@ -39,6 +41,17 @@ const uploadLimit = rateLimit({ windowMs: 60 * 60 * 1000, limit: 30 });
 /** Turns upload errors (too big, wrong type) into a clear 400. */
 const onePhoto: RequestHandler = (req, res, next) =>
   photoUpload(req, res, (err: unknown) => {
+    if (err) return void res.status(400).json({ error: err instanceof Error ? err.message : "Upload failed" });
+    next();
+  });
+
+const videoUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_VIDEO_BYTES, files: 1, fields: 0 },
+}).single("video");
+
+const oneVideo: RequestHandler = (req, res, next) =>
+  videoUpload(req, res, (err: unknown) => {
     if (err) return void res.status(400).json({ error: err instanceof Error ? err.message : "Upload failed" });
     next();
   });
@@ -78,6 +91,7 @@ chatRouter.get("/:conversationId/messages/search", searchMessages);
    PHOTOS
    ========================================================= */
 chatRouter.post("/photos", uploadLimit, onePhoto, uploadChatPhoto);
+chatRouter.post("/videos", uploadLimit, oneVideo, uploadChatVideo);
 
 /* =========================================================
    GROUP MANAGEMENT
