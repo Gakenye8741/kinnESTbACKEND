@@ -5,19 +5,18 @@ import {
   deletePushTokenController, getMyNotificationsController, markAllNotificationsReadController,
   markNotificationReadController, savePushTokenController, testPushController,
 } from "./push.controller";
-import { anyAuthenticatedUser } from "../../middleware/auth.middleware";
-
+import { requireAuth } from "../../middleware/auth.middleware";
 
 const pushRouter = Router();
 
 /* ========== DEVICE TOKENS ========== */
-pushRouter.post("/push/token", anyAuthenticatedUser, savePushTokenController);
-pushRouter.delete("/push/token", anyAuthenticatedUser, deletePushTokenController);
-pushRouter.post("/push/test", anyAuthenticatedUser, testPushController);
+pushRouter.post("/push/token", requireAuth, savePushTokenController);
+pushRouter.delete("/push/token", requireAuth, deletePushTokenController);
+pushRouter.post("/push/test", requireAuth, testPushController);
 
 /* ========== NOTIFICATIONS ========== */
-pushRouter.get("/notifications", anyAuthenticatedUser, getMyNotificationsController);
-pushRouter.patch("/notifications/read-all", anyAuthenticatedUser, markAllNotificationsReadController);
-pushRouter.patch("/notifications/:id/read", anyAuthenticatedUser, markNotificationReadController);
+pushRouter.get("/notifications", requireAuth, getMyNotificationsController);
+pushRouter.patch("/notifications/read-all", requireAuth, markAllNotificationsReadController);
+pushRouter.patch("/notifications/:id/read", requireAuth, markNotificationReadController);
 
 export default pushRouter;

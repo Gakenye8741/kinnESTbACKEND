@@ -11,9 +11,9 @@ import {
 /* ========== HELPERS ========== */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// CHANGE THIS to match what your auth middleware puts on `req`
+// requireAuth puts `member` and `sessionId` on the request
 const getAuth = (req: Request) =>
-  (req as Request & { auth?: { memberId: string; sessionId: string } }).auth;
+  req.member && req.sessionId ? { memberId: req.member.id, sessionId: req.sessionId } : undefined;
 
 type Auth = NonNullable<ReturnType<typeof getAuth>>;
 
