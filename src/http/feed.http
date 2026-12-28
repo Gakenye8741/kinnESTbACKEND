@@ -2,7 +2,7 @@
 @auth = http://localhost:3000/api/auth
 @base = http://localhost:3000/api/feed
 @email = cousin1@example.com
-@password = TYPE_SEED_PASSWORD
+@password = YourTestPass123
 @memberId = a452d661-d5f3-4f73-9d4a-0257b33da001
 @postId = {{createPost.response.body.data.id}}
 @albumId = {{createAlbum.response.body.data.id}}

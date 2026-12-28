@@ -43,6 +43,13 @@
       "when": 1798425668292,
       "tag": "0005_bouncy_cloak",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798427473171,
+      "tag": "0006_lively_prodigy",
+      "breakpoints": true
     }
   ]
 }

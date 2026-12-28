@@ -38,6 +38,7 @@ import {
 import type { TSelectMembers } from "../../drizzle/schema";
 import { hashToken, SESSION_COOKIE_NAME } from "../../middleware/auth.middleware";
 import { sendInviteEmail, sendOtpEmail, sendStatusEmail, sendWelcomeEmail } from "../../middleware/mailer";
+import { isRealImage, photoUpload, storeImage } from "../../middleware/media";
 
 
 /* =========================================================
@@ -396,4 +397,20 @@ export const changeStatus: RequestHandler = async (req, res) => {
   } catch (err) {
     return sendError(res, err);
   }
+};
+
+export const uploadAvatar: RequestHandler = (req, res) => {
+  photoUpload(req, res, async (uploadErr: unknown) => {
+    try {
+      if (uploadErr) return void res.status(400).json({ error: (uploadErr as Error).message });
+      if (!req.file) return void res.status(400).json({ error: "Choose a photo first." });
+      if (!isRealImage(req.file.buffer)) return void res.status(400).json({ error: "That file is not a valid photo." });
+
+      const avatarUrl = await storeImage(req.file.buffer, req.member!.id);
+      const member = await updateMemberProfileService(req.member!.id, { avatarUrl });
+      res.json({ member: publicMember(member) });
+    } catch (err) {
+      return sendError(res, err);
+    }
+  });
 };

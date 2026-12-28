@@ -15,6 +15,7 @@ import {
   createInvite,
   changeRole,
   changeStatus,
+  uploadAvatar,
 } from "./Auth.controller";
 import { requireAuth, requireRole } from "../../middleware/auth.middleware";
 
@@ -46,6 +47,8 @@ authRouter.get("/sessions", requireAuth, mySessions);
 authRouter.post("/sessions/:id/revoke", requireAuth, revokeSession);
 
 authRouter.post("/password/change", requireAuth, changePassword);
+
+authRouter.post("/me/avatar", requireAuth, uploadAvatar);
 
 /* =========================================================
    ADMIN  (session + role = admin)
