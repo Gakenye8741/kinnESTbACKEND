@@ -536,6 +536,7 @@ export const decisions = pgTable("decisions", {
 ]);
 
 /** Reminders and alerts. */
+/** Reminders and alerts. */
 export const notifications = pgTable("notifications", {
   id: id(),
   memberId: member("member_id").notNull(),
@@ -543,9 +544,12 @@ export const notifications = pgTable("notifications", {
   sendAt: at("send_at").notNull(),
   readAt: at("read_at"),
   title: varchar("title", { length: 255 }),
+  data: jsonb("data").$type<Record<string, unknown>>(),
+  sentAt: at("sent_at"),
   createdAt: createdAt(),
 }, (t) => [
   index("notifications_member_send_idx").on(t.memberId, t.sendAt),
+  index("notifications_due_idx").on(t.sendAt).where(sql`${t.sentAt} IS NULL`),
 ]);
 
 /** One-time login and reset codes; only hashes are stored. */
@@ -602,9 +606,7 @@ export const invitesRelations = relations(invites, ({ one }) => ({
   invitedBy: one(members, { fields: [invites.invitedById], references: [members.id], relationName: "invites_invitedById" }),
 }));
 
-export const sessionsRelations = relations(sessions, ({ one }) => ({
-  member: one(members, { fields: [sessions.memberId], references: [members.id], relationName: "sessions_memberId" }),
-}));
+
 
 export const familyLinksRelations = relations(familyLinks, ({ one }) => ({
   member: one(members, { fields: [familyLinks.memberId], references: [members.id], relationName: "familyLinks_memberId" }),
@@ -923,3 +925,51 @@ export const moneyAuditLogRelations = relations(moneyAuditLog, ({ one }) => ({
 
 export type TSelectMoneyAuditLog = typeof moneyAuditLog.$inferSelect;
 export type TInsertMoneyAuditLog = typeof moneyAuditLog.$inferInsert;
+
+
+/* ===== B. New tables: paste after `notifications` ===== */
+/** One row per phone that can receive pushes. */
+export const pushTokens = pgTable("push_tokens", {
+  id: id(),
+  memberId: member("member_id").notNull(),
+  sessionId: uuid("session_id").references(() => sessions.id, { onDelete: "cascade" }).notNull(),
+  token: varchar("token", { length: 255 }).notNull().unique(),
+  platform: varchar("platform", { length: 10 }).notNull(), // "ios" | "android"
+  createdAt: createdAt(),
+  updatedAt: at("updated_at").$onUpdate(() => new Date()),
+}, (t) => [
+  index("push_tokens_member_idx").on(t.memberId),
+  index("push_tokens_session_idx").on(t.sessionId),
+]);
+
+/** Expo tickets waiting for a delivery receipt. */
+export const pushTickets = pgTable("push_tickets", {
+  id: varchar("id", { length: 64 }).primaryKey(), // ticket id from Expo
+  token: varchar("token", { length: 255 }).notNull(),
+  createdAt: createdAt(),
+}, (t) => [
+  index("push_tickets_created_idx").on(t.createdAt),
+]);
+
+/* ===== C. Relations ===== */
+// Add inside membersRelations:
+//   pushTokensAsMember: many(pushTokens, { relationName: "pushTokens_memberId" }),
+
+// REPLACE your sessionsRelations with this one:
+export const sessionsRelations = relations(sessions, ({ one, many }) => ({
+  member: one(members, { fields: [sessions.memberId], references: [members.id], relationName: "sessions_memberId" }),
+  pushTokensAsSession: many(pushTokens, { relationName: "pushTokens_sessionId" }),
+}));
+
+// Add with your other relations:
+export const pushTokensRelations = relations(pushTokens, ({ one }) => ({
+  member: one(members, { fields: [pushTokens.memberId], references: [members.id], relationName: "pushTokens_memberId" }),
+  session: one(sessions, { fields: [pushTokens.sessionId], references: [sessions.id], relationName: "pushTokens_sessionId" }),
+}));
+
+/* ===== D. Types: add to section 9 ===== */
+export type TSelectPushTokens = typeof pushTokens.$inferSelect;
+export type TInsertPushTokens = typeof pushTokens.$inferInsert;
+
+export type TSelectPushTickets = typeof pushTickets.$inferSelect;
+export type TInsertPushTickets = typeof pushTickets.$inferInsert;

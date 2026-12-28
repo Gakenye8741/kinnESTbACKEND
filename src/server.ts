@@ -17,6 +17,11 @@ import personalRouter from "./modules/Personal/personal.routes";
 import spotlightRouter from "./modules/spotlight/spotlight.route";
 import { purgeExpiredStoriesService } from "./modules/feed/feed.service";
 
+import { checkPushReceiptsService, sendDueNotificationsService } from "./modules/push/push.service";
+import pushRouter from "./modules/push/push.routes";
+
+
+
 
 dotenv.config();
 
@@ -112,6 +117,7 @@ app.use("/api/auth", authRouter);
 app.use("/api/events", eventRouter);
 app.use("/api/personal", personalRouter);
 app.use("/api/spotlight", spotlightRouter);
+app.use("/api", pushRouter); // /api/push/... and /api/notifications
 // app.use("/api/reviews", reviewRouter);
 // app.use("/api/monetization", monetizationRouter);
 
@@ -177,6 +183,17 @@ app.listen(PORT, () => {
       .then((n) => n && console.log(`[stories] purged ${n}`))
       .catch((err) => console.error("[stories] purge failed", err));
   }, 10 * 60 * 1000).unref();
+
+  // Push notifications: each job waits for the last run before the next
+  const every = (ms: number, job: () => Promise<unknown>) => {
+    const run = () =>
+      job()
+        .catch((err) => console.error("[push] worker failed", err))
+        .finally(() => setTimeout(run, ms).unref());
+    run();
+  };
+  every(15 * 1000, sendDueNotificationsService);
+  every(15 * 60 * 1000, checkPushReceiptsService);
 });
 
 export default app;
