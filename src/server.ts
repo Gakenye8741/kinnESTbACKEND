@@ -15,6 +15,7 @@ import moneyRouter from "./modules/money/money.routes";
 import eventRouter from "./modules/events/event.routes";
 import personalRouter from "./modules/Personal/personal.routes";
 import spotlightRouter from "./modules/spotlight/spotlight.route";
+import { purgeExpiredStoriesService } from "./modules/feed/feed.service";
 
 
 dotenv.config();
@@ -164,6 +165,18 @@ app.listen(PORT, () => {
        Health      : /api/health
   =========================================
   `);
+
+  // Purge expired stories once on boot (cleans anything missed during downtime)
+  purgeExpiredStoriesService()
+    .then((n) => n && console.log(`[stories] purged ${n} on boot`))
+    .catch((err) => console.error("[stories] boot purge failed", err));
+
+  // Then every 10 minutes
+  setInterval(() => {
+    purgeExpiredStoriesService()
+      .then((n) => n && console.log(`[stories] purged ${n}`))
+      .catch((err) => console.error("[stories] purge failed", err));
+  }, 10 * 60 * 1000).unref();
 });
 
 export default app;

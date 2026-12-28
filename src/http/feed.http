@@ -32,6 +32,29 @@ Content-Type: image/jpeg
 < ./test.jpg
 ------FeedBoundary--
 
+### uploadGallery (many photos + videos in one request — put test.jpg, test.png, test.mp4 beside this file)
+# @name uploadGallery
+POST {{base}}/media
+Content-Type: multipart/form-data; boundary=----FeedBoundary
+Cookie: {{sessionCookie}}
+
+------FeedBoundary
+Content-Disposition: form-data; name="media"; filename="test.jpg"
+Content-Type: image/jpeg
+
+< ./test.jpg
+------FeedBoundary
+Content-Disposition: form-data; name="media"; filename="test.png"
+Content-Type: image/png
+
+< ./test.png
+------FeedBoundary
+Content-Disposition: form-data; name="media"; filename="test.mp4"
+Content-Type: video/mp4
+
+< ./test.mp4
+------FeedBoundary--
+
 ### createAlbum
 # @name createAlbum
 POST {{base}}/albums
@@ -47,6 +70,31 @@ Content-Type: application/json
 Cookie: {{sessionCookie}}
 
 { "type": "photo", "body": "Merry Christmas!", "mediaUrl": "{{photoUrl}}", "albumId": "{{albumId}}" }
+
+### createPost — with location (IG-style)
+# @name createPostWithLocation
+POST {{base}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "type": "photo", "body": "Trip to Naivasha 🚤", "mediaUrl": "{{photoUrl}}", "location": { "name": "Naivasha", "lat": -0.7167, "lng": 36.4333 } }
+
+### createPost — multi-media gallery (photos + videos mixed, run uploadGallery first)
+# @name createGalleryPost
+POST {{base}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{
+  "type": "photo",
+  "body": "Christmas carols night 🎶",
+  "location": { "name": "Nairobi", "lat": -1.2864, "lng": 36.8172 },
+  "mediaUrls": [
+    { "url": "https://res.cloudinary.com/demo/image/upload/v1/sample.jpg", "type": "image" },
+    { "url": "https://res.cloudinary.com/demo/image/upload/v1/sample2.jpg", "type": "image" },
+    { "url": "https://res.cloudinary.com/demo/video/upload/v1/sample.mp4", "type": "video" }
+  ]
+}
 
 ### createPost — colored status
 # @name createStatus
@@ -151,6 +199,14 @@ Content-Type: application/json
 Cookie: {{sessionCookie}}
 
 { "body": "On my way!", "mediaUrl": "{{photoUrl}}", "color": "#FFB347" }
+
+### createStory (with location)
+# @name createStoryLocation
+POST {{base}}/stories
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "body": "At the market!", "mediaUrl": "{{photoUrl}}", "location": { "name": "Kigali", "lat": -1.9441, "lng": 30.0619 } }
 
 ### getStory
 GET {{base}}/stories/{{storyId}}
@@ -309,6 +365,20 @@ Content-Type: application/json
 Cookie: {{sessionCookie}}
 
 { "body": "Merry Christmas, cousins!", "color": "#A78BFA" }
+
+### updatePost — change location
+PATCH {{base}}/{{postId}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "location": { "name": "Mombasa", "lat": -4.0435, "lng": 39.6682 } }
+
+### updatePost — clear location
+PATCH {{base}}/{{postId}}
+Content-Type: application/json
+Cookie: {{sessionCookie}}
+
+{ "location": null }
 
 ### restorePost
 PATCH {{base}}/{{postId}}/restore

@@ -4,7 +4,7 @@ import {
   FeedError,
   addCommentService,
   addPostToAlbumService,
-  
+
   countAlbumPostsService,
   countCommentsService,
   countMyPostsService,
@@ -70,6 +70,7 @@ import {
   updateCommentService,
   updatePostService,
   updateStoryService,
+  uploadGalleryService,
   uploadPhotoService,
 } from "./feed.service";
 import {
@@ -326,6 +327,19 @@ export const uploadPhoto: RequestHandler = async (req, res) => {
     const viewer = await getViewerService(req.member!.id);
     const url = await uploadPhotoService(viewer, req.file);
     res.status(201).json({ message: "Photo uploaded.", url });
+  } catch (err) {
+    return sendError(res, err);
+  }
+};
+
+/** NEW: upload many photos + videos in one request (field name: media). */
+export const uploadGallery: RequestHandler = async (req, res) => {
+  try {
+    const files = req.files as Express.Multer.File[] | undefined;
+    if (!files?.length) return void res.status(400).json({ error: "Attach at least one photo or video (field name: media)" });
+    const viewer = await getViewerService(req.member!.id);
+    const items = await uploadGalleryService(viewer, files);
+    res.status(201).json({ message: "Media uploaded.", data: items });
   } catch (err) {
     return sendError(res, err);
   }

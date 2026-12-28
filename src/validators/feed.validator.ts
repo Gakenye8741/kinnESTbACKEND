@@ -40,6 +40,22 @@ export const searchValidator = pageValidator.extend({
   term: z.string().trim().min(2, "Search for at least 2 letters").max(80),
 });
 
+
+const locationSchema = z.object({
+  name: z.string().min(1).max(255),
+  lat: z.number().min(-90).max(90).optional(),
+  lng: z.number().min(-180).max(180).optional(),
+  placeId: z.string().max(255).optional(),
+}).nullable().optional();
+
+const mediaItem = z.object({
+  url: mediaUrl,
+  type: z.enum(["image", "video"]),
+});
+const mediaUrls = z.array(mediaItem).max(10, "Up to 10 photos/videos").optional();
+
+// add to TCreatePost / TCreateStory / TUpdatePost / TUpdateStory:
+
 /* =========================================================
    POSTS & STORIES
    ========================================================= */
@@ -48,13 +64,18 @@ export const createPostValidator = z
     type: postType,
     title: title.optional(),
     body: body.optional(),
+    location: locationSchema,
     mediaUrl: mediaUrl.optional(),
+    mediaUrls,
     albumId: uuid.optional(),
     visibleToParents: z.boolean().default(false),
     color: colorValidator.optional(),
   })
-  .refine((v) => v.body || v.mediaUrl, { message: "Add text or a photo", path: ["body"] })
-  .refine((v) => v.type !== "photo" || v.mediaUrl, {
+  .refine((v) => v.body || v.mediaUrl || (v.mediaUrls?.length ?? 0) > 0, {
+    message: "Add text, a photo or a video",
+    path: ["body"],
+  })
+  .refine((v) => v.type !== "photo" || v.mediaUrl || (v.mediaUrls?.length ?? 0) > 0, {
     message: "A photo post needs a photo",
     path: ["mediaUrl"],
   });
@@ -62,6 +83,7 @@ export const createPostValidator = z
 export const createStoryValidator = z
   .strictObject({
     body: body.max(500).optional(),
+    location: locationSchema,
     mediaUrl: mediaUrl.optional(),
     visibleToParents: z.boolean().default(false),
     color: colorValidator.optional(),
@@ -72,7 +94,9 @@ export const updatePostValidator = z
   .strictObject({
     title: title.nullable().optional(),
     body: body.optional(),
+    location: locationSchema,
     mediaUrl: mediaUrl.nullable().optional(),
+    mediaUrls,
     color: colorValidator.nullable().optional(),
   })
   .refine(notEmpty, nothing);
@@ -80,6 +104,7 @@ export const updatePostValidator = z
 export const updateStoryValidator = z
   .strictObject({
     body: body.max(500).optional(),
+    location: locationSchema,
     mediaUrl: mediaUrl.nullable().optional(),
     color: colorValidator.nullable().optional(),
     visibleToParents: z.boolean().optional(),

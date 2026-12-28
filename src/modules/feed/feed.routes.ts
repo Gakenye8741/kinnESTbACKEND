@@ -21,6 +21,7 @@ import {
   listTrending,
   listOnThisDay,
   uploadPhoto,
+  uploadGallery,
   createStory,
   listStories,
   getStory,
@@ -70,7 +71,7 @@ import {
   deletePost,
   restorePost,
 } from "./feed.controller";
-import { photoUpload } from "../../middleware/media";
+import { photoUpload, galleryUpload } from "../../middleware/media";
 import { requireAuth, requireRole } from "../../middleware/auth.middleware";
 
 const feedRouter = Router();
@@ -81,6 +82,13 @@ const uploadLimit = rateLimit({ windowMs: 60 * 60 * 1000, limit: 30 });
 /** Turns upload errors (too big, wrong type) into a clear 400. */
 const onePhoto: RequestHandler = (req, res, next) =>
   photoUpload(req, res, (err: unknown) => {
+    if (err) return void res.status(400).json({ error: err instanceof Error ? err.message : "Upload failed" });
+    next();
+  });
+
+/** Same as onePhoto but for many mixed photos + videos (up to 10). */
+const oneGallery: RequestHandler = (req, res, next) =>
+  galleryUpload(req, res, (err: unknown) => {
     if (err) return void res.status(400).json({ error: err instanceof Error ? err.message : "Upload failed" });
     next();
   });
@@ -111,6 +119,7 @@ feedRouter.get("/on-this-day", listOnThisDay);
    PHOTOS
    ========================================================= */
 feedRouter.post("/photos", uploadLimit, onePhoto, uploadPhoto);
+feedRouter.post("/media", uploadLimit, oneGallery, uploadGallery);
 
 /* =========================================================
    STORIES

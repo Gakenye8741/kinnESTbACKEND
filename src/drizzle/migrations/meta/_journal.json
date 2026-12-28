@@ -36,6 +36,13 @@
       "when": 1798192270510,
       "tag": "0004_freezing_scourge",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798425668292,
+      "tag": "0005_bouncy_cloak",
+      "breakpoints": true
     }
   ]
 }

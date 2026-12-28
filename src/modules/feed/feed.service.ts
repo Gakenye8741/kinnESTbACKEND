@@ -5,7 +5,7 @@ import {
   posts, comments, likes, albums, members,
   type TSelectMembers, type TSelectPosts, type TInsertPosts, type TSelectAlbums,
 } from "../../drizzle/schema";
-import { isMyUpload, isRealImage, storeImage, smallImage } from "../../middleware/media";
+import { isMyUpload, isMyVideoUpload, isRealImage, isRealVideo, storeImage, storeVideo, smallImage } from "../../middleware/media";
 import type {
   TPage, TCreatePost, TCreateStory, TUpdatePost, TUpdateStory,
   TCreateAlbum, TUpdateAlbum,
@@ -63,9 +63,12 @@ type Row = TSelectPosts & {
   likesAsPost: { memberId: string }[];
   commentsAsPost: { id: string; deletedAt: Date | null }[];
 };
-const present = (v: Viewer, { likesAsPost: l, commentsAsPost: c, mediaUrl, ...post }: Row) => ({
+const present = (v: Viewer, { likesAsPost: l, commentsAsPost: c, mediaUrl, mediaUrls, ...post }: Row) => ({
   ...post,
   mediaUrl: mediaUrl && v.lowDataMode ? smallImage(mediaUrl) : mediaUrl,
+  mediaUrls: v.lowDataMode
+    ? mediaUrls.map((m) => (m.type === "image" ? { ...m, url: smallImage(m.url) } : m))
+    : mediaUrls,
   likeCount: l.length,
   likedByMe: l.some((x) => x.memberId === v.id),
   commentCount: c.filter((x) => !x.deletedAt).length,
@@ -150,6 +153,36 @@ const checkPhoto = (v: Viewer, url?: string) => {
   if (url && !isMyUpload(url, v.id)) throw new FeedError("Upload the photo through the app first");
 };
 
+/** NEW: validates every item in mediaUrls belongs to this viewer. */
+const checkMedia = (v: Viewer, items?: { url: string; type: "image" | "video" }[]) => {
+  for (const m of items ?? []) {
+    if (m.type === "image" && !isMyUpload(m.url, v.id))
+      throw new FeedError("Upload the photo through the app first");
+    if (m.type === "video" && !isMyVideoUpload(m.url, v.id))
+      throw new FeedError("Upload the video through the app first");
+  }
+};
+
+/** NEW: upload many photos + videos at once (mixed). */
+export const uploadGalleryService = async (v: Viewer, files?: Express.Multer.File[]) => {
+  assertCousin(v);
+  if (!files?.length) throw new FeedError("Attach at least one photo or video (field name: media)");
+  const results: { url: string; type: "image" | "video" }[] = [];
+  for (const f of files) {
+    const isVideo = f.mimetype.startsWith("video/");
+    if (isVideo && !isRealVideo(f.buffer)) throw new FeedError("That video file is not valid");
+    if (!isVideo && !isRealImage(f.buffer)) throw new FeedError("That image file is not valid");
+    try {
+      const url = isVideo ? await storeVideo(f.buffer, v.id) : await storeImage(f.buffer, v.id);
+      results.push({ url, type: isVideo ? "video" : "image" });
+    } catch (err) {
+      console.error("[MEDIA UPLOAD FAILED]", err);
+      throw new FeedError("Upload failed. Please try again.", 502);
+    }
+  }
+  return results;
+};
+
 /* =========================================================
    3. WRITING POSTS
    ========================================================= */
@@ -157,6 +190,7 @@ export const createPostService = async (v: Viewer, data: TCreatePost) => {
   assertCousin(v);
   assertType(v, data.type);
   checkPhoto(v, data.mediaUrl);
+  checkMedia(v, data.mediaUrls);
   if (data.albumId) await getAlbumService(v, data.albumId);
   const [row] = await db.insert(posts).values({ ...data, authorId: v.id }).returning();
   return row!;
@@ -167,7 +201,10 @@ async function changePost(v: Viewer, postId: string, values: Partial<TInsertPost
   const [row] = await db.update(posts).set(values).where(eq(posts.id, postId)).returning();
   return row!;
 }
-export const updatePostService = (v: Viewer, postId: string, data: TUpdatePost) => changePost(v, postId, data);
+export const updatePostService = (v: Viewer, postId: string, data: TUpdatePost) => {
+  checkMedia(v, data.mediaUrls);
+  return changePost(v, postId, data);
+};
 export const deletePostService = async (v: Viewer, postId: string) => {
   await changePost(v, postId, { deletedAt: new Date() });
 };
@@ -328,6 +365,21 @@ export const pruneExpiredStoriesService = async (v: Viewer) => {
   const old = new Date(Date.now() - 7 * 86_400_000);
   const rows = await db.delete(posts)
     .where(and(eq(posts.type, "story"), lt(posts.expiresAt, old)))
+    .returning({ id: posts.id });
+  return rows.length;
+};
+
+/**
+ * NEW: auto-purge stories whose 24h window has passed.
+ * Safe to run on a timer. Returns how many stories were deleted.
+ */
+export const purgeExpiredStoriesService = async () => {
+  const rows = await db.delete(posts)
+    .where(and(
+      eq(posts.type, "story"),
+      isNotNull(posts.expiresAt),
+      lt(posts.expiresAt, new Date()),
+    ))
     .returning({ id: posts.id });
   return rows.length;
 };

@@ -2,7 +2,7 @@
 @auth = http://localhost:3000/api/auth
 @base = http://localhost:3000/api/personal
 @email = cousin1@example.com
-@password = TYPE_SEED_PASSWORD
+@password = YourTestPass123
 
 @skillId = {{createSkill.response.body.data.id}}
 @goalId = {{createGoal.response.body.data.id}}
@@ -103,7 +103,7 @@ Content-Type: application/json
 Cookie: {{sessionCookie}}
 
 {
-  "message": "Remember when we drove to Nakuru in the rain?",
+  "message": "Remember when we drove to Nakuru in the sun?",
   "opensAt": "2027-12-25T00:00:00.000Z"
 }
 

@@ -3,6 +3,7 @@ import {
   numeric, primaryKey, uniqueIndex, index, check, type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
+import { jsonb } from "drizzle-orm/pg-core";
 
 /* ========== 1. ENUMS ========== */
 export const familyRoleEnum = pgEnum("family_role", ["member", "chairman", "vice_chairman", "secretary", "treasurer", "organising_secretary", "welfare_officer", "admin"]);
@@ -111,6 +112,7 @@ export const albums = pgTable("albums", {
 });
 
 /** Feed entries of every kind. */
+
 export const posts = pgTable("posts", {
   id: id(),
   visibleToParents: boolean("visible_to_parents").default(false).notNull(),
@@ -118,17 +120,25 @@ export const posts = pgTable("posts", {
   albumId: uuid("album_id").references(() => albums.id, { onDelete: "set null" }),
   type: postTypeEnum("type").notNull(),
   body: text("body"),
-  // inside the posts table definition
-color: varchar("color", { length: 20 }),   // e.g. "#FF5733" or "sunset"
+  color: varchar("color", { length: 20 }),
   mediaUrl: text("media_url"),
+  mediaUrls: jsonb("media_urls").$type<{ url: string; type: "image" | "video" }[]>().default([]).notNull(),
+  location: jsonb("location").$type<{
+    name: string;
+    lat?: number;
+    lng?: number;
+    placeId?: string;
+  } | null>(),
   expiresAt: at("expires_at"),
   createdAt: createdAt(),
   title: varchar("title", { length: 255 }),
   updatedAt: at("updated_at").$onUpdate(() => new Date()),
   deletedAt: at("deleted_at"),
-}, (t) => [index("posts_type_created_idx").on(t.type, t.createdAt),
+}, (t) => [
+  index("posts_type_created_idx").on(t.type, t.createdAt),
   index("posts_author_idx").on(t.authorId),
   index("posts_album_idx").on(t.albumId),
+  index("posts_expires_idx").on(t.expiresAt),
 ]);
 
 /** Replies to posts. */
