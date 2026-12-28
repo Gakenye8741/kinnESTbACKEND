@@ -10,6 +10,7 @@ import type {
   TPage, TCreatePost, TCreateStory, TUpdatePost, TUpdateStory,
   TCreateAlbum, TUpdateAlbum,
 } from "../../validators/feed.validator";
+import { createNotificationsService } from "../push/push.service";
 
 /* =========================================================
    TYPES, ERRORS, RULES
@@ -186,6 +187,27 @@ export const uploadGalleryService = async (v: Viewer, files?: Express.Multer.Fil
 /* =========================================================
    3. WRITING POSTS
    ========================================================= */
+/** Tells the family about a new post. Parents hear only about posts shared with them. */
+const notifyNewPost = async (authorId: string, post: TSelectPosts) => {
+  if (post.type === "status" || post.type === "story") return;
+
+  const everyone = await db.query.members.findMany({
+    where: and(eq(members.isActive, true), isNull(members.deletedAt)),
+    columns: { id: true, fullName: true, nickname: true, memberType: true },
+  });
+  const author = everyone.find((m) => m.id === authorId);
+  const name = author?.nickname || author?.fullName || "A cousin";
+  const ids = everyone
+    .filter((m) => m.id !== authorId && (post.visibleToParents || m.memberType !== "parent"))
+    .map((m) => m.id);
+
+  await createNotificationsService(ids, {
+    title: post.type === "announcement" ? "📣 Family announcement" : `${name} shared something new`,
+    body: post.body?.slice(0, 140) || "📷 Tap to see it",
+    data: { url: "/(tabs)" },
+  });
+};
+
 export const createPostService = async (v: Viewer, data: TCreatePost) => {
   assertCousin(v);
   assertType(v, data.type);
@@ -193,6 +215,7 @@ export const createPostService = async (v: Viewer, data: TCreatePost) => {
   checkMedia(v, data.mediaUrls);
   if (data.albumId) await getAlbumService(v, data.albumId);
   const [row] = await db.insert(posts).values({ ...data, authorId: v.id }).returning();
+  notifyNewPost(v.id, row!).catch((err) => console.error("[FEED NOTIFY FAILED]", err));
   return row!;
 };
 async function changePost(v: Viewer, postId: string, values: Partial<TInsertPosts>) {

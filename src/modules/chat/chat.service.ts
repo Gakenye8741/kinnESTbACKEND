@@ -11,6 +11,7 @@ import type {
   TSendMessage, TUpdateMessage,
   TUpdateGroup,
 } from "../../validators/chat.validator";
+import { pushToConversationService } from "../push/push.service";
 
 /* =========================================================
    TYPES, ERRORS, RULES
@@ -324,6 +325,23 @@ export const countUnreadService = async (v: Viewer, conversationId: string) => {
 /* =========================================================
    4. MESSAGES — WRITE
    ========================================================= */
+/** Tells the other people in the chat. Muted members are skipped. */
+const notifyNewMessage = async (senderId: string, message: TSelectMessages) => {
+  const [conv, sender] = await Promise.all([
+    getConversationRow(message.conversationId),
+    db.query.members.findFirst({ where: eq(members.id, senderId), columns: { fullName: true, nickname: true } }),
+  ]);
+  const name = sender?.nickname || sender?.fullName || "A cousin";
+  const title = conv.kind === "direct" ? name : conv.title || "Family chat";
+  const text = message.body?.slice(0, 140) || "📎 Sent an attachment";
+
+  await pushToConversationService(conv.id, senderId, {
+    title,
+    body: conv.kind === "direct" ? text : `${name}: ${text}`,
+    data: { url: `/chat/${conv.id}?title=${encodeURIComponent(title)}&kind=${conv.kind}` },
+  });
+};
+
 export const sendMessageService = async (v: Viewer, conversationId: string, data: TSendMessage) => {
   await assertInConversation(v, conversationId);
   if (data.mediaUrl && !isMyUpload(data.mediaUrl, v.id) && !isMyVideoUpload(data.mediaUrl, v.id))
@@ -335,6 +353,8 @@ export const sendMessageService = async (v: Viewer, conversationId: string, data
     body: data.body ?? null,
     mediaUrl: data.mediaUrl ?? null,
   }).returning();
+  // Not awaited: a push problem must never stop a message from sending
+  notifyNewMessage(v.id, row!).catch((err) => console.error("[CHAT PUSH FAILED]", err));
   return row!;
 };
 
