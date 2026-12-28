@@ -63,7 +63,7 @@ Cookie: {{sessionCookie}}
 
 {
   "kind": "group",
-  "title": "Nakuru Cousins",
+  "title": "Nyeri Cousins",
   "description": "Planning the December trip",
   "memberIds": ["{{gakenye}}", "{{cousin2}}", "{{cousin3}}"]
 }
@@ -86,7 +86,7 @@ PATCH {{base}}/{{groupId}}/group
 Content-Type: application/json
 Cookie: {{sessionCookie}}
 
-{ "title": "Nakuru Cousins 2026", "description": "Trip planning" }
+{ "title": "nyeri Cousins 2026", "description": "Trip planning" }
 
 ### listConversationMembers
 GET {{base}}/{{groupId}}/members
